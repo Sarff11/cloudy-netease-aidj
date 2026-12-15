@@ -5,7 +5,7 @@ import { eapi, web, weapi } from "./api.js";
 
 import { toPlaylist, toTrack, trackIdentity } from "./models.js";
 import type { Privilege, ServicePlaylist } from "./service-types.js";
-import { accountNow, requireAccount, session } from "./session.js";
+import { requireAccount, session } from "./session.js";
 import { details } from "./tracks.js";
 import type { ByID, ID, Named, Toggle, TrackIDs } from "./types.js";
 import { check, fail, id, offsetOf, tr } from "./utils.js";
@@ -75,7 +75,7 @@ export async function playlist({ id: pid }: ByID) {
 
   const raw = p.tracks || [],
     ids = (p.trackIds?.length ? p.trackIds : raw).slice(0, 10000).map((t) => String(t.id));
-  const enriched = new Map((await details(ids).catch(() => [])).map((t) => [t.id, t]));
+  const enriched = new Map((await details(ids, true).catch(() => [])).map((t) => [t.id, t]));
   if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
   const original = new Map(raw.map((t) => [String(t.id), t]));
   const tracks = ids.flatMap((key) => {
@@ -122,13 +122,13 @@ export async function liked({ offset = 0 } = {}) {
   return {
     tracks: full.tracks.slice(offset),
     more: false,
-    total: offset < full.tracks.length ? p.trackCount : 0,
+    total: offset < full.tracks.length ? full.trackCount : 0,
   };
 }
 
 export async function isLiked({ ids }: { ids: string[] }) {
   const result = Object.fromEntries(ids.map((n) => [n, false]));
-  if (!accountNow()) return result;
+  requireAccount();
   const songs = ids.filter((n) => !trackIdentity(n).program);
   if (songs.length) {
     const liked = new Set(await likedIDs(true));
@@ -150,7 +150,24 @@ export async function isLiked({ ids }: { ids: string[] }) {
   return result;
 }
 
-export async function like({ id: song, on }: Toggle) {
+// NetEase replaces the entire order. A concurrent heart or addition would be lost.
+let writes = Promise.resolve();
+export function playlistEdit<T>(edit: () => Promise<T>) {
+  const epoch = session.epoch;
+  const result = writes.then(() => {
+    if (epoch !== session.epoch) throw Error(tr("The account changed. Reload this page."));
+    return edit();
+  });
+  writes = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+export function like(args: Toggle) {
+  return playlistEdit(() => likeSong(args));
+}
+async function likeSong({ id: song, on }: Toggle) {
   requireAccount();
   if (trackIdentity(song).program) return likeEpisode({ id: song, on });
   // Song hearts use the browser's authenticated WEAPI contract, including JSON types.
@@ -177,7 +194,11 @@ export async function createPlaylist({ name }: Named) {
     privacy: "0",
     type: "NORMAL",
   });
-  const p = result.playlist || { id: result.id, name: name.trim() };
+  const p = {
+    ...result.playlist,
+    id: result.playlist?.id && result.playlist.id !== "0" ? result.playlist.id : result.id,
+    name: result.playlist?.name || name.trim(),
+  };
   return { ...toPlaylist(p), mine: true, tracks: [] };
 }
 
@@ -193,11 +214,16 @@ export async function deletePlaylist({ id: pid }: ByID) {
   await eapi("/api/playlist/remove", { ids: "[" + id(pid) + "]" });
 }
 
-export async function manipulate(op: string, pid: string, trackIds: string[]) {
+async function manipulate(op: string, pid: string, trackIds: string[]) {
   requireAccount();
   const ids = trackIds.map((n) => id(n));
   if (!ids.length) return;
   await editablePlaylist(pid);
+  return writeSongs(op, pid, ids);
+}
+export async function writeSongs(op: string, pid: string, ids: string[]) {
+  const epoch = session.epoch;
+  ids = ids.map(id);
   // Use the browser write operation: EAPI additions returned 200 but could
   // disappear from the remote playlist after a later refresh.
   const send = (items: string[]) =>
@@ -207,24 +233,24 @@ export async function manipulate(op: string, pid: string, trackIds: string[]) {
       [200, 502, 512],
     );
   let result = await send(ids);
+  if (epoch !== session.epoch) throw Error(tr("The account changed. Reload this page."));
   if (result.code === 512) result = await send([...ids, ...ids]);
   if (result.code === 502) throw new Error(tr("This song is already in the playlist"));
   check(result, "playlist/manipulate/tracks");
 }
 
 export function addToPlaylist({ id, trackIds }: TrackIDs) {
-  return manipulate("add", id, trackIds);
+  return playlistEdit(() => manipulate("add", id, trackIds));
 }
 
 export function removeFromPlaylist({ id, trackIds }: TrackIDs) {
-  return manipulate("del", id, trackIds);
+  return playlistEdit(() => manipulate("del", id, trackIds));
 }
 
-export async function movePlaylistTrack({
-  id: pid,
-  from,
-  to,
-}: ByID & { from: number; to: number }) {
+export function movePlaylistTrack(args: ByID & { from: number; to: number }) {
+  return playlistEdit(() => moveAt(args));
+}
+async function moveAt({ id: pid, from, to }: ByID & { from: number; to: number }) {
   const p = await editablePlaylist(pid);
   // Never reorder a partial playlist: missing IDs could discard unseen tracks.
   const ids = (p.trackIds || []).map((t) => id(t.id));

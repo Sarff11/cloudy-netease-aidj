@@ -5,16 +5,17 @@ import { EAPI, EAPI_KEY, EAPI_UA, SITE, UA } from "./constants.js";
 import type { ApiStatus } from "./service-types.js";
 import { cookieHeader, load, save, session, storeCookies } from "./session.js";
 import type { Params } from "./types.js";
-import { check, fail, transient, tr } from "./utils.js";
+import { check, fail, tr } from "./utils.js";
 import { encodeWeapi } from "./weapi.js";
 
 export async function request<T extends ApiStatus>(
   url: string,
   options: RequestInit,
   generation = session.epoch,
+  timeoutMs = 20000,
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 18000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { ...options, signal: controller.signal, redirect: "error" });
     if (!response.ok)
@@ -31,40 +32,13 @@ export async function request<T extends ApiStatus>(
   }
 }
 
-// retry asks again when the source refused the request itself rather than the
-// song, as a risk check can make it do now and then: the refusal is spent, so
-// the next request may do. It is bounded and slowed down on purpose, so a
-// refusal is not met with a burst, and a source that cannot play the song, or
-// wants something first, is not asked again.
-export async function retry<T>(
-  run: (attempt: number) => Promise<T>,
-  attempts = 3,
-  label = "",
-): Promise<T> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await run(attempt);
-    } catch (error) {
-      if (!transient(error)) throw error;
-      const text = error instanceof Error ? error.message : String(error);
-      if (attempt >= attempts) {
-        console.log(`${label || "NetEase"}: ${text}; giving up`);
-        throw error;
-      }
-      await new Promise((done) => setTimeout(done, attempt * 300 + Math.random() * 200));
-    }
-  }
-}
-
 export async function web<T = object>(
   path: string,
   data: Params = {},
   method = "GET",
-  options: { cookie?: string; generation?: number } = {},
+  options: { cookie?: string; generation?: number; timeout?: number } = {},
 ) {
   const params = new URLSearchParams(Object.entries(data).map(([k, v]) => [k, String(v)]));
-  const csrf = load("cookies", {}).__csrf;
-  if (csrf && method === "POST") params.set("csrf_token", csrf);
   const query = params.toString();
   const result = await request<ApiStatus & T>(
     SITE + path + (method === "GET" && query ? `?${query}` : ""),
@@ -79,6 +53,7 @@ export async function web<T = object>(
       ...(method === "POST" ? { body: query } : {}),
     },
     options.generation ?? session.epoch,
+    options.timeout,
   );
   return check(result, path);
 }

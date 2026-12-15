@@ -47,15 +47,6 @@ export async function artistAlbums(aid: string, offset = 0, limit = PAGE) {
   return { albums, more: !!result.more && albums.length > 0 };
 }
 
-export async function allArtistAlbums(aid: string) {
-  const albums = [];
-  for (let offset = 0; ; offset += ARTIST_PAGE) {
-    const page = await artistAlbums(aid, offset, ARTIST_PAGE);
-    albums.push(...page.albums);
-    if (!page.more) return albums;
-  }
-}
-
 export async function artistLatest(aid: string, offset: number) {
   const generation = session.epoch;
   const result = await web<{ songs?: ServiceSong[]; more?: boolean }>(

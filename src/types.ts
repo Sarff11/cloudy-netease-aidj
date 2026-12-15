@@ -26,6 +26,23 @@ export interface Album {
   saved?: boolean;
 }
 export interface Track {
+  source?: string;
+  thread?: string;
+  badges?: string[];
+  explicit?: boolean;
+  no?: number;
+  disc?: number;
+  aliases?: string[];
+  reason?: string;
+  coverOf?: { source: string; id: string };
+  episodeId?: string;
+  publishedAt?: number;
+  extra?: {
+    fee?: number;
+    mark?: number | string;
+    albumMark?: number | string;
+    privilege?: { id: string; st: number; pl: number; cs: boolean };
+  };
   id: string;
   name: string;
   artists: Artist[];

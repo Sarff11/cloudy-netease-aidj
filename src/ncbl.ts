@@ -32,7 +32,7 @@ export function encode(
     le((n << 3) | 1, 3),
     body,
   );
-  key = key.slice();
+  key = new Uint8Array(key);
   key[0] = Math.min(key[0], 162);
   const mod = 0xfd90bd466ff9bc8a3fec2fbcf263b90d5c564879fa5d7aab89b31c1d5cb4139dn;
   const k = BigInt("0x" + bytesToHex(key));
@@ -40,7 +40,7 @@ export function encode(
   for (let i = 0; i < 16; i++) v = (v * v) % mod;
   const wrapped = hexToBytes(((v * k) % mod).toString(16).padStart(64, "0"));
   const nonce = uuid.slice(0, 12),
-    counter = new DataView(uuid.slice(12).buffer).getUint32(0, true) >>> 2;
+    counter = new DataView(uuid.buffer, uuid.byteOffset, 16).getUint32(12, true) >>> 2;
   return concatBytes(
     bytes("NCBL"),
     le(3),

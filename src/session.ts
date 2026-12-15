@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Account, HeartState, StorageSchema } from "./types.js";
-import { fail, tr } from "./utils.js";
+import { fail } from "./utils.js";
 
 export const session: {
   epoch: number;
@@ -42,8 +42,7 @@ export function accountNow() {
 
 export function requireAccount() {
   const me = accountNow();
-  if (!me || !load("cookies", {}).MUSIC_U)
-    throw fail("signIn", tr("Sign in to NetEase Cloud Music first"));
+  if (!me || !load("cookies", {}).MUSIC_U) throw fail("signIn", "sign in first");
   return me;
 }
 

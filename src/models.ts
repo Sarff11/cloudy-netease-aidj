@@ -45,7 +45,7 @@ function record(a: ServiceAlbum = {}) {
 }
 export function toArtist(a: ServiceArtist = {}) {
   return {
-    id: a.id ? String(a.id) : "",
+    id: sid(a.id),
     name: a.name || "",
     imageUrl: picture(a.img1v1Url || a.picUrl),
     following: !!a.followed,
@@ -158,7 +158,7 @@ export function toShow(s: ServiceShow) {
   }
   return {
     id: String(s.id),
-    name: s.name,
+    name: s.name || "",
     imageUrl: picture(s.picUrl),
     description: s.desc || "",
     publisher: s.dj?.nickname || "",
@@ -209,7 +209,7 @@ export function toComment(c: ServiceComment) {
     id: String(c.commentId),
     author: c.user?.nickname || "",
     avatarUrl: picture(c.user?.avatarUrl),
-    text: c.content,
+    text: c.content || "",
     authorId: sid(c.user?.userId),
     location: c.ipLocation?.location,
     replied: c.beReplied?.map((r) => ({ author: r.user?.nickname || "", text: r.content || "" })),

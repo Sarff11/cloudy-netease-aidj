@@ -8,7 +8,7 @@ import { session } from "./session.js";
 import type { ID } from "./types.js";
 import { id, tr } from "./utils.js";
 
-export async function details(ids: ID[]) {
+export async function details(ids: ID[], partial = false) {
   const generation = session.epoch;
   const out = [];
   for (let i = 0; i < ids.length; i += 400) {
@@ -16,7 +16,11 @@ export async function details(ids: ID[]) {
     const result = await eapi<{ songs?: ServiceSong[]; privileges?: Privilege[] }>(
       "/api/v3/song/detail",
       { c: "[" + batch.map((n) => '{"id":' + n + "}").join(",") + "]" },
-    );
+    ).catch((e) => {
+      if (!partial || session.epoch !== generation) throw e;
+      return null;
+    });
+    if (!result) continue;
     if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
     const privileges = new Map((result.privileges || []).map((p) => [String(p.id), p]));
     const tracks = new Map(
@@ -31,7 +35,10 @@ export async function hydrate(songs: ServiceSong[]) {
   if (!songs?.length) return [];
   // Keep unavailable entries visible, but prefer the eapi's account-aware privileges.
   const generation = session.epoch;
-  const tracks = await details(songs.map((t) => t.id)).catch((e) => {
+  const tracks = await details(
+    songs.map((t) => t.id),
+    true,
+  ).catch((e) => {
     if (generation !== session.epoch) throw e;
     return [];
   });

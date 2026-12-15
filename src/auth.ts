@@ -80,7 +80,7 @@ export async function login() {
         { key, type: 3 },
         [800, 801, 802, 803],
       ).catch((e) => {
-        if (e instanceof Error && "code" in e) throw e;
+        if (e instanceof Error && "serviceCode" in e) throw e;
         return null;
       });
       if (!result) continue;

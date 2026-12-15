@@ -6,7 +6,7 @@ import { stream, cloudLyrics } from "./playback.js";
 import { requireAccount, resetSession, save, session } from "./session.js";
 import { daily, pickedForYou } from "./discovery.js";
 import { toAlbum, toPlaylist, toTrack, toShow, toComment, basic } from "./models.js";
-import { userPlaylists } from "./playlists.js";
+import { userPlaylists, playlistEdit, writeSongs } from "./playlists.js";
 import { artistAlbums, allFollowedArtists } from "./catalog.js";
 import { show } from "./podcasts.js";
 import { details, hydrate } from "./tracks.js";
@@ -73,9 +73,13 @@ const membership = {
   },
   async memberships() {
     const userId = requireAccount().id;
-    const { data: d } = await eapi<Vip>("/api/music-vip-membership/client/vip/info", {
-      userId,
-    }).catch(() => web<Vip>("/api/music-vip-membership/front/vip/info", { userId }));
+    const { data: d } = await eapi<Vip>(
+      "/api/music-vip-membership/client/vip/info",
+      {
+        userId,
+      },
+      [0, 200],
+    ).catch(() => web<Vip>("/api/music-vip-membership/front/vip/info", { userId }));
     for (const [name, p] of [
       ["黑胶SVIP", d.redplus],
       ["黑胶VIP", d.associator],
@@ -112,7 +116,7 @@ const discover = {
       resType: 4,
       sceneType: 1,
     });
-    return data?.id && data.id !== "0" ? toTrack(data) : null;
+    return data?.id && data.id !== "0" ? (await hydrate([data]))[0] : null;
   },
   async historyDates() {
     const { data: d } = await web<{
@@ -200,12 +204,37 @@ const discover = {
         order?: string[];
       };
     }>("/api/search/suggest/web", { s: query });
+
+    const valid = (a: ServiceArtist) => a.id && String(a.id) !== "0" && a.name?.trim();
+    const artists = (r?.artists || []).filter(valid);
+    const order = (r?.order || []).map((k) => (k === "songs" ? "tracks" : k));
+    if (!artists.length) {
+      const found = await web<{ result: { artists: ServiceArtist[] } }>(
+        "/api/cloudsearch/pc",
+        {
+          s: query,
+          type: 100,
+          limit: 3,
+          offset: 0,
+          total: true,
+        },
+        "GET",
+        { timeout: 800 },
+      ).catch(() => null);
+      const candidate = found?.result?.artists?.find(valid);
+      if (candidate) {
+        artists.push(candidate);
+        order.unshift("artists");
+      }
+    }
     return {
-      tracks: r?.songs?.map((t) => toTrack(t)),
+      tracks: r?.songs?.map(({ id, name, artists, album, duration }) =>
+        toTrack({ id, name, artists, album, duration }),
+      ),
       albums: r?.albums?.map(toAlbum),
-      artists: r?.artists?.map(basic),
+      artists: artists.map(basic),
       playlists: r?.playlists?.map(toPlaylist),
-      order: r?.order?.map((k) => (k === "songs" ? "tracks" : k)),
+      order,
     };
   },
 };
@@ -244,29 +273,45 @@ const library = {
   },
   summary: ({ id }: ByID) => summary(id),
   async moveTracks({ playlist, ids, before }: IDs & { playlist: string; before: string }) {
-    const epoch = session.epoch;
-    requireAccount();
-    const p = await summary(playlist, true),
-      had = p.trackIds || [];
-    if (p.trackCount > had.length || session.epoch !== epoch) throw Error("Incomplete playlist");
-    const moved = [...new Set(ids)].filter((k) => had.includes(k)),
-      want = had.filter((k) => !moved.includes(k));
-    const at = before === "-1" ? 0 : before ? want.indexOf(before) : want.length;
-    if (at < 0) throw Error("Invalid destination");
-    want.splice(at, 0, ...moved);
-    if (had.join() === want.join()) return had;
-    await eapi("/api/playlist/manipulate/tracks", {
-      op: "update",
-      pid: playlist,
-      trackIds: "[" + want.map(id).join() + "]",
+    return playlistEdit(async () => {
+      const epoch = session.epoch;
+      requireAccount();
+      const p = await summary(playlist, true),
+        had = p.trackIds || [];
+      if (p.trackCount > had.length || session.epoch !== epoch) throw Error("Incomplete playlist");
+      const present = new Set(had),
+        selected = new Set(ids.filter((k) => present.has(k))),
+        moved = [...selected],
+        want = had.filter((k) => !selected.has(k));
+      const at = before === "-1" ? 0 : before ? want.indexOf(before) : want.length;
+      if (at < 0) throw Error("Invalid destination");
+      want.splice(at, 0, ...moved);
+      if (had.join() === want.join()) return had;
+      await eapi("/api/playlist/manipulate/tracks", {
+        op: "update",
+        pid: playlist,
+        trackIds: "[" + want.map(id).join() + "]",
+      });
+      let got: string[] | undefined;
+      for (let i = 0; i < 5; i++) {
+        if (i) await new Promise((done) => setTimeout(done, 700));
+        if (epoch !== session.epoch) break;
+
+        const check = await summary(playlist, true).catch(() => undefined);
+        got =
+          check && check.trackCount <= (check.trackIds?.length || 0)
+            ? check.trackIds || []
+            : undefined;
+        if (got?.join() === want.join()) return got;
+      }
+      // Restore songs only after a complete, same-account readback confirms their loss.
+      if (got && epoch === session.epoch) {
+        const retained = new Set(got),
+          lost = want.filter((key) => !retained.has(key));
+        if (lost.length) await writeSongs("add", playlist, lost);
+      }
+      throw Error("Playlist order could not be verified");
     });
-    for (let i = 0; i < 5; i++) {
-      if (i) await new Promise((done) => setTimeout(done, 700));
-      if (epoch !== session.epoch) break;
-      const got = (await summary(playlist, true)).trackIds;
-      if (got?.join() === want.join()) return got;
-    }
-    throw Error("Playlist order could not be verified");
   },
   async likedIds({ user }: User) {
     return ((await eapi<{ ids: string[] }>("/api/song/like/get", { uid: user })).ids || []).map(
@@ -307,6 +352,8 @@ const threads = {
     };
   },
   async post({ thread, text }: Thread & { text: string }) {
+    text = text.trim();
+    if (!text) throw Error("Comment cannot be empty");
     const { comment } = await eapi<{ comment: ServiceComment }>("/api/resource/comments/add", {
       threadId: thread,
       content: text,

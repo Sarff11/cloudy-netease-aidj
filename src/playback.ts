@@ -235,14 +235,19 @@ async function address(audio: string, level: string) {
   const path = "/api/song/enhance/player/url/v1",
     params = { ids: "[" + audio + "]", level, encodeType: lossless(level) ? "flac" : "mp3" };
   type Result = { data?: ServiceStream[] };
-  let item: ServiceStream | undefined;
+  let item: ServiceStream | undefined, refusal: unknown;
   try {
     item = (await eapi<Result>(path, params, [0, 200])).data?.[0];
   } catch (e) {
-    if (!(e instanceof Error && "code" in e && e.message.includes(path))) throw e;
+    if (!(e instanceof Error && "serviceCode" in e)) throw e;
+    refusal = e;
   }
   if (!item?.url?.trim() && item?.freeTrialInfo == null && [0, 200].includes(item?.code || 0))
-    item = (await web<Result>(path, params)).data?.[0];
+    try {
+      item = (await web<Result>(path, params)).data?.[0];
+    } catch (e) {
+      throw refusal ?? e;
+    }
   if (!item?.url?.trim() || item.freeTrialInfo != null) throw fail("unavailable", "not available");
   const type = item.type?.trim().toLowerCase() || params.encodeType;
   if (

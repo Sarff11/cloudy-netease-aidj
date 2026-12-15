@@ -18,6 +18,7 @@ export interface Failure extends Error {
   // transient says the source refused this request itself, rather than the
   // song: asking again, later, may do.
   transient?: boolean;
+  serviceCode?: number;
 }
 
 export function fail(code: string, message: string, transient = false): Failure {
@@ -34,14 +35,17 @@ const refusals = new Set([-460]);
 export function check<T extends ApiStatus>(data: T, path: string, allowed = [200]): T {
   if (!allowed.includes(Number(data?.code))) {
     const code = Number(data?.code);
-    throw fail(
-      code === 301 || code === 302 || code === 401 ? "signIn" : "",
-      tr("NetEase {path}: {message} ({code})", {
-        path,
-        message: data?.message || data?.msg || tr("Request failed"),
-        code,
-      }),
-      refusals.has(code),
+    throw Object.assign(
+      fail(
+        code === 301 || code === 302 || code === 401 ? "signIn" : "",
+        tr("NetEase {path}: {message} ({code})", {
+          path,
+          message: data?.message || data?.msg || tr("Request failed"),
+          code,
+        }),
+        refusals.has(code),
+      ),
+      { serviceCode: code },
     );
   }
   return data;
