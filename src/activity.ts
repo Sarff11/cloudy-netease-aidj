@@ -56,7 +56,16 @@ function event(e: Event) {
     text: c.msg,
     video: c.video != null || c.mv != null,
     forwarded: msg && name ? name + "：" + msg : msg,
-    track: c.song?.id ? toTrack(c.song) : undefined,
+    track:
+      c.song?.id && c.song.id !== "0"
+        ? toTrack({
+            id: c.song.id,
+            name: c.song.name,
+            artists: c.song.artists,
+            album: c.song.album,
+            duration: c.song.duration,
+          })
+        : undefined,
     album: c.album ? toAlbum(c.album) : undefined,
     artist: c.artist ? toArtist(c.artist) : undefined,
     playlist: c.playlist ? toPlaylist(c.playlist) : undefined,

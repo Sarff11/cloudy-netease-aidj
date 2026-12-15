@@ -7,6 +7,7 @@ import type {
   ServiceUser,
   ServiceArtist,
   ServiceComment,
+  ServiceChart,
   ServicePlaylist,
   ServiceProgram,
   ServiceShow,
@@ -38,6 +39,7 @@ function record(a: ServiceAlbum = {}) {
   const key = sid(a.id);
   return {
     ...basic(a),
+    tagArtist: a.tagArtist,
     imageUrl: picture(a.picUrl),
     explicit: !!(BigInt(a.mark || 0) & 1048576n),
     thread: key ? "R_AL_3_" + key : undefined,
@@ -121,7 +123,8 @@ export function toTrack(t: ServiceSong, privilege = t.privilege) {
   };
 }
 
-export function toPlaylist(p: Omit<ServicePlaylist, "tracks">) {
+export function toPlaylist(p: ServicePlaylist | ServiceChart) {
+  const tracks = p.tracks?.filter((t): t is ServiceSong => "id" in t);
   return {
     id: String(p.id),
     name: p.name || "",
@@ -141,6 +144,7 @@ export function toPlaylist(p: Omit<ServicePlaylist, "tracks">) {
     updates: p.updateFrequency,
     thread: "A_PL_0_" + p.id,
     url: SITE + "/playlist?id=" + p.id,
+    ...(tracks?.length ? { tracks: tracks.map((t) => toTrack(t)) } : {}),
     trackIds: p.trackIds?.map((t) => sid(t.id)),
     extra:
       p.specialType || p.picUrl

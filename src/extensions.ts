@@ -264,7 +264,7 @@ async function summary(pid: string, fresh = false) {
     ...(fresh ? { t: Date.now() } : {}),
   });
   if (String(r.playlist?.id) !== pid) throw Error("Playlist not found");
-  return toPlaylist(r.playlist);
+  return toPlaylist({ ...r.playlist, tracks: undefined });
 }
 const library = {
   async userPlaylists({ user }: User) {

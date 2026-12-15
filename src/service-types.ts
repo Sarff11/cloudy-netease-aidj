@@ -30,6 +30,7 @@ export interface ServiceArtist {
   briefDesc?: string;
 }
 export interface ServiceAlbum {
+  tagArtist?: string;
   mark?: number;
   size?: number;
   description?: string;
