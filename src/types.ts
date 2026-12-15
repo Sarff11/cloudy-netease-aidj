@@ -109,7 +109,7 @@ export interface StorageSchema {
   stationFallbacks: Record<string, string>;
   discoveryCovers: Record<string, string>;
 }
-export interface Host {
+export interface Host { secrets?:{get(k:string):string|null;set(k:string,v:string):void;remove(k:string):void};
   storage: {
     get(key: string): unknown;
     set(key: string, value: unknown): void;
@@ -122,7 +122,7 @@ export interface Host {
     md5(text: string): string;
     aesEcbEncrypt(key: string, text: string): string;
   };
-  signInPrompt(prompt: { qr?: string; text: string }): void;
+  signInPrompt(prompt: { qr?:string;name?:string;avatar?:string; text: string }): void;
   webSignIn(options: {
     url: string;
     cookiesOf: string;

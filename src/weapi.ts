@@ -52,7 +52,7 @@ export function encodeWeapi(data: Params) {
     () => alphabet[Math.floor(Math.random() * alphabet.length)],
   ).join("");
   // Escaped JSON stays ASCII without requiring TextEncoder in the plugin host.
-  const text = JSON.stringify(data).replace(
+  const text = JSON.stringify(data).replace(/"trackId":"(\d+)"/, '"trackId":$1').replace(
     /[\u007f-\uffff]/g,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );

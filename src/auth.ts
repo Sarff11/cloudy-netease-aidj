@@ -75,7 +75,7 @@ export async function login() {
     while (Date.now() - started < 240000) {
       await new Promise<void>((resolve) => setTimeout(resolve, 2000));
       active();
-      const result = await eapi(
+      const result = await eapi<{nickname?:string;avatarUrl?:string}>(
         "/api/login/qrcode/client/login",
         { key, type: 3 },
         [800, 801, 802, 803],
@@ -83,7 +83,7 @@ export async function login() {
       active();
       if (result.code === 800) throw new Error(tr("The QR code expired. Please sign in again."));
       if (result.code === 802)
-        host.signInPrompt({ qr, text: tr("Code scanned. Confirm sign-in on your phone.") });
+        host.signInPrompt({name:result.nickname,avatar:result.avatarUrl, qr, text: tr("Code scanned. Confirm sign-in on your phone.") });
       if (result.code === 803) {
         confirmed = true;
         break;
@@ -116,7 +116,7 @@ export function setSetting({ key, value }: { key: string; value: string }) {
   if (key === "quality" && value && !LEVELS.includes(value)) {
     throw fail(
       "setup",
-      tr("Quality must be standard / higher / exhigh / lossless / hires, or empty"),
+      tr("Quality must be standard / higher / exhigh / lossless / hires / jymaster, or empty"),
     );
   }
   if (key === "loginMethod" && value && !["qr", "web"].includes(value)) {

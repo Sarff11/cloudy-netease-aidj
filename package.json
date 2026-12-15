@@ -12,9 +12,9 @@
     "format:check": "prettier --check .",
     "test:plugin": "node --import tsx --test tests/*.test.ts",
     "test:tooling": "node --import tsx --test tests/tooling/*.test.ts",
-    "test": "pnpm build && pnpm test:plugin && pnpm test:tooling",
+    "test": "npm run build && npm run test:plugin && npm run test:tooling",
     "package": "tsx scripts/package.ts",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm package",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run package",
     "version:set": "tsx scripts/version.ts"
   },
   "engines": {

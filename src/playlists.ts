@@ -120,7 +120,7 @@ export async function isLiked({ ids }: { ids: string[] }) {
       "/api/resource/commentInfo/list",
       {
         resourceType: "1",
-        resourceIds: JSON.stringify(batch.map((n) => Number(trackIdentity(n).program))),
+        resourceIds: "["+batch.map(n=>trackIdentity(n).program).join(",")+"]",
       },
     );
     const likes = new Map((response.data || []).map((p) => [String(p.resourceId), !!p.liked]));
@@ -135,7 +135,7 @@ export async function like({ id: song, on }: Toggle) {
   // Song hearts use the browser's authenticated WEAPI contract, including JSON types.
   await weapi("/api/radio/like", {
     alg: "itembased",
-    trackId: Number(id(song)),
+    trackId: id(song),
     like: !!on,
     time: 3,
   });
@@ -147,8 +147,8 @@ export async function like({ id: song, on }: Toggle) {
 export async function likeEpisode({ id: episode, on }: Toggle) {
   requireAccount();
   const identity = trackIdentity(episode);
-  if (!identity.program) throw fail("unsupported", tr("This is not a podcast episode"));
-  await eapi(`/api/resource/${on ? "like" : "unlike"}`, { threadId: identity.thread });
+  
+  await eapi(`/api/resource/${on ? "like" : "unlike"}`, { threadId: identity.program?identity.thread:"A_DJ_1_"+identity.audio });
 }
 
 export async function createPlaylist({ name }: Named) {
@@ -172,20 +172,20 @@ export async function renamePlaylist({ id: pid, name }: ByID & Named) {
 
 export async function deletePlaylist({ id: pid }: ByID) {
   await editablePlaylist(pid);
-  await eapi("/api/playlist/remove", { ids: JSON.stringify([Number(id(pid))]) });
+  await eapi("/api/playlist/remove", { ids: "["+id(pid)+"]" });
 }
 
 export async function manipulate(op: string, pid: string, trackIds: string[]) {
   requireAccount();
-  const ids = trackIds.map((n) => Number(id(n)));
+  const ids = trackIds.map((n) => id(n));
   if (!ids.length) return;
   await editablePlaylist(pid);
   // Use the browser write operation: EAPI additions returned 200 but could
   // disappear from the remote playlist after a later refresh.
-  const send = (items: number[]) =>
+  const send = (items:string[]) =>
     weapi(
       "/api/playlist/manipulate/tracks",
-      { op, pid: id(pid), trackIds: JSON.stringify(items), imme: "true" },
+      { op, pid: id(pid), trackIds: "["+items.join(",")+"]", imme: "true" },
       [200, 502, 512],
     );
   let result = await send(ids);
@@ -209,7 +209,7 @@ export async function movePlaylistTrack({
 }: ByID & { from: number; to: number }) {
   const p = await editablePlaylist(pid);
   // Never reorder a partial playlist: missing IDs could discard unseen tracks.
-  const ids = (p.trackIds || []).map((t) => Number(id(t.id)));
+  const ids = (p.trackIds || []).map((t) => id(t.id));
   if (ids.length !== p.trackCount)
     throw new Error(tr("The track list is incomplete. Reordering was cancelled."));
   if (![from, to].every((n) => Number.isSafeInteger(n) && n >= 0 && n < ids.length))
@@ -218,7 +218,7 @@ export async function movePlaylistTrack({
   ids.splice(to, 0, ids.splice(from, 1)[0]);
   await eapi("/api/playlist/manipulate/tracks", {
     pid: id(pid),
-    trackIds: JSON.stringify(ids),
+    trackIds: "["+ids.join(",")+"]",
     op: "update",
   });
 }

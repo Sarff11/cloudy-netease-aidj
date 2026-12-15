@@ -15,7 +15,7 @@ export async function details(ids: ID[]) {
     const batch = ids.slice(i, i + 400).map(id);
     const result = await eapi<{ songs?: ServiceSong[]; privileges?: Privilege[] }>(
       "/api/v3/song/detail",
-      { c: JSON.stringify(batch.map((n) => ({ id: Number(n) }))) },
+      { c: '['+batch.map(n=>'{"id":'+n+'}').join(',')+']' },
     );
     if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
     const privileges = new Map((result.privileges || []).map((p) => [String(p.id), p]));
