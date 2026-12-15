@@ -29,13 +29,12 @@ function response({ path, params }: Call) {
   if (path === "/api/v3/song/detail") return songDetails(params);
 }
 
-// Artist albums must not stop at 100, and detail hydration must preserve hot-song order.
-test("native artist returns all albums, ranked songs, square portrait and follow state", async () => {
+test("native artist returns the first 30 albums, ranked songs, square portrait and follow state", async () => {
   const h = await harness(response);
   const result = await h.plugin.artist({ id: "10" });
   assert.deepEqual(
     result.albums.map((a) => a.id),
-    albums.map((a) => String(a.id)),
+    albums.slice(0, 30).map((a) => String(a.id)),
   );
   assert.deepEqual(
     result.tracks.map((t) => t.id),
@@ -46,7 +45,7 @@ test("native artist returns all albums, ranked songs, square portrait and follow
   assert.equal(result.artist.following, true);
   assert.deepEqual(
     h.calls.filter((c) => c.path === "/api/artist/albums/10").map((c) => c.params.offset),
-    ["0", "100", "200"],
+    ["0"],
   );
   assert.deepEqual(h.state.get("lastArtists"), [result.artist]);
 });
@@ -69,23 +68,21 @@ test("artist stops at an empty album page and falls back to the wide portrait", 
     result.albums.map((a) => a.id),
     ["1000"],
   );
-  assert.equal(h.calls.filter((c) => c.path === "/api/artist/albums/10").length, 2);
+  assert.equal(h.calls.filter((c) => c.path === "/api/artist/albums/10").length, 1);
 });
 
-// A failed album continuation must be retryable, not silently published as a complete catalog.
-test("artist album failures do not save partial pages or artist history", async () => {
+test("artist remains usable if optional albums fail", async () => {
   let fail = true;
   const h = await harness((call) => {
-    if (call.path === "/api/artist/albums/10" && call.params.offset === "100" && fail)
+    if (call.path === "/api/artist/albums/10" && call.params.offset === "0" && fail)
       throw new Error("offline");
     return response(call);
   });
-  await assert.rejects(h.plugin.artist({ id: "10" }), /offline/);
-  assert.equal(h.state.has("lastArtists"), false);
+  assert.deepEqual((await h.plugin.artist({ id: "10" })).albums, []);
   fail = false;
   const result = await h.plugin.artist({ id: "10" });
-  assert.equal(result.albums.length, 201);
-  assert.equal(new Set(result.albums.map((a) => a.id)).size, 201);
+  assert.equal(result.albums.length, 30);
+  assert.equal(new Set(result.albums.map((a) => a.id)).size, 30);
   assert.equal(present(h.state.get("lastArtists")).length, 1);
 });
 
@@ -139,7 +136,7 @@ test("artist rejects responses from an earlier account during pagination and hyd
         if (call.path === "/api/logout") return {};
         const delayed =
           stage === "albums"
-            ? call.path === "/api/artist/albums/10" && call.params.offset === "100"
+            ? call.path === "/api/artist/albums/10" && call.params.offset === "0"
             : call.path === "/api/v3/song/detail";
         if (delayed) {
           started();

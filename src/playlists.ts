@@ -12,16 +12,24 @@ import { check, fail, id, offsetOf, tr } from "./utils.js";
 
 export async function userPlaylists(uid: string) {
   const generation = session.epoch;
-  const all = [];
+  const all: ServicePlaylist[] = [];
+  const seen = new Set<string>();
   for (let offset = 0; ; offset += 200) {
     const result = await web<{ playlist?: ServicePlaylist[]; more?: boolean }>(
       "/api/user/playlist",
       { uid: id(uid), limit: 200, offset },
-    );
+    ).catch((e) => {
+      if (!offset) throw e;
+      return { playlist: [], more: false };
+    });
     if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
     const page = result.playlist || [];
-    all.push(...page);
-    if (!result.more || !page.length) return all;
+    for (const p of page)
+      if (!seen.has(String(p.id))) {
+        seen.add(String(p.id));
+        all.push(p);
+      }
+    if (offset >= 4800 || !result.more || !page.length) return all;
   }
 }
 
@@ -66,12 +74,15 @@ export async function playlist({ id: pid }: ByID) {
   const p = await playlistRaw(pid);
 
   const raw = p.tracks || [],
-    ids = [...raw, ...(p.trackIds || []).slice(raw.length, 10000)].map((t) => String(t.id));
+    ids = (p.trackIds?.length ? p.trackIds : raw).slice(0, 10000).map((t) => String(t.id));
   const enriched = new Map((await details(ids).catch(() => [])).map((t) => [t.id, t]));
   if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
-  const tracks = raw.map((t) => toTrack(t, enriched.get(String(t.id))?.extra?.privilege));
-  const seen = new Set(tracks.map((t) => t.id));
-  for (const [key, t] of enriched) if (!seen.has(key)) tracks.push(t);
+  const original = new Map(raw.map((t) => [String(t.id), t]));
+  const tracks = ids.flatMap((key) => {
+    const t = original.get(key),
+      d = enriched.get(key);
+    return t ? [toTrack(t, d?.extra?.privilege)] : d ? [d] : [];
+  });
   return { ...toPlaylist(p), tracks };
 }
 
@@ -120,7 +131,7 @@ export async function isLiked({ ids }: { ids: string[] }) {
   if (!accountNow()) return result;
   const songs = ids.filter((n) => !trackIdentity(n).program);
   if (songs.length) {
-    const liked = new Set(await likedIDs());
+    const liked = new Set(await likedIDs(true));
     for (const n of songs) result[n] = liked.has(n);
   }
   const episodes = ids.filter((n) => trackIdentity(n).program);
@@ -217,7 +228,7 @@ export async function movePlaylistTrack({
   const p = await editablePlaylist(pid);
   // Never reorder a partial playlist: missing IDs could discard unseen tracks.
   const ids = (p.trackIds || []).map((t) => id(t.id));
-  if (ids.length !== p.trackCount)
+  if (ids.length < (p.trackCount ?? 0))
     throw new Error(tr("The track list is incomplete. Reordering was cancelled."));
   if (![from, to].every((n) => Number.isSafeInteger(n) && n >= 0 && n < ids.length))
     throw new Error(tr("Invalid track position"));

@@ -1,0 +1,371 @@
+// SPDX-FileCopyrightText: 2026 Cloudy contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { eapi, web } from "./api.js";
+import { stream, cloudLyrics } from "./playback.js";
+import { requireAccount, resetSession, save, session } from "./session.js";
+import { daily, pickedForYou } from "./discovery.js";
+import { toAlbum, toPlaylist, toTrack, toShow, toComment, basic } from "./models.js";
+import { userPlaylists } from "./playlists.js";
+import { artistAlbums, allFollowedArtists } from "./catalog.js";
+import { show } from "./podcasts.js";
+import { details, hydrate } from "./tracks.js";
+import { id } from "./utils.js";
+import { social, listening, drive, scrobble } from "./activity.js";
+import { songInfo } from "./wiki.js";
+import type { ByID, Cookies } from "./types.js";
+import type {
+  ServiceSong,
+  ServiceComment,
+  ServiceShow,
+  ServicePlaylist,
+  ServiceChart,
+  ServiceArtist,
+  ServiceAlbum,
+  ServiceUser,
+} from "./service-types.js";
+type Limit = { limit: number };
+type Page = Limit & { offset: number };
+type User = { user: string };
+type IDs = { ids: string[] };
+type Plan = { expireTime: number; vipLevel: number };
+type Vip = {
+  data: {
+    now: number;
+    redVipLevel: number;
+    redplus?: Plan;
+    associator?: Plan;
+    musicPackage?: Plan;
+  };
+};
+const membership = {
+  async importCookie({ text }: { text: string }) {
+    const cookies: Cookies = {};
+    text = text
+      .trim()
+      .replace(/^cookie\s*:\s*/i, "")
+      .replace(/^["\x27]+|["\x27]+$/g, "");
+    if (!text.includes("=") && !/\s|;/.test(text)) cookies.MUSIC_U = text;
+    else
+      for (const part of text.split(/[;\r\n]/)) {
+        const m = /^\s*(MUSIC_U|__csrf)\s*=\s*"?([^"\s;]+)"?\s*$/.exec(part);
+        if (m) cookies[m[1]] = m[2];
+      }
+    if (!cookies.MUSIC_U) throw Error("sign in first");
+    const generation = session.epoch;
+    const { profile: p } = await web<{ profile?: ServiceUser }>(
+      "/api/nuser/account/get",
+      {},
+      "GET",
+      {
+        cookie: Object.entries(cookies)
+          .map(([k, v]) => k + "=" + v)
+          .join("; "),
+        generation: -1,
+      },
+    );
+    if (!p?.userId || generation !== session.epoch) throw Error("sign in first");
+    resetSession();
+    save("cookies", cookies);
+    const me = { id: String(p.userId), name: p.nickname, imageUrl: p.avatarUrl };
+    save("account", me);
+    return me;
+  },
+  async memberships() {
+    const userId = requireAccount().id;
+    const { data: d } = await eapi<Vip>("/api/music-vip-membership/client/vip/info", {
+      userId,
+    }).catch(() => web<Vip>("/api/music-vip-membership/front/vip/info", { userId }));
+    for (const [name, p] of [
+      ["黑胶SVIP", d.redplus],
+      ["黑胶VIP", d.associator],
+      ["音乐包", d.musicPackage],
+    ] as const)
+      if (p && p.expireTime > (d.now || Date.now()))
+        return [
+          {
+            name,
+            level: p.vipLevel || (name === "音乐包" ? 0 : d.redVipLevel),
+            expires: p.expireTime,
+          },
+        ];
+    return [];
+  },
+};
+type Category = {
+  categoryId: string;
+  categoryName: string;
+  tagVOList?: { tagId: string; tagName: string; categoryId: string }[];
+};
+function style(c: Category) {
+  return {
+    id: c?.categoryId || "",
+    name: c?.categoryName || "",
+    tags: c?.tagVOList?.map((t) => ({ id: t.tagId, name: t.tagName, category: t.categoryId })),
+  };
+}
+const discover = {
+  daily,
+  async dislike({ id }: ByID) {
+    const { data } = await eapi<{ data?: ServiceSong }>("/api/v2/discovery/recommend/dislike", {
+      resId: id,
+      resType: 4,
+      sceneType: 1,
+    });
+    return data?.id && data.id !== "0" ? toTrack(data) : null;
+  },
+  async historyDates() {
+    const { data: d } = await web<{
+      data: { dates?: string[]; description: string; noHistoryMessage: string };
+    }>("/api/discovery/recommend/songs/history/recent", {}, "POST");
+    const dates = (d.dates || []).sort().reverse();
+    return { dates, note: dates.length ? d.description : d.noHistoryMessage };
+  },
+  async historyDaily({ date }: { date: string }) {
+    return hydrate(
+      (
+        await web<{ data: { songs: ServiceSong[] } }>(
+          "/api/discovery/recommend/songs/history/detail",
+          { date },
+          "POST",
+        )
+      ).data.songs,
+    );
+  },
+  async styles() {
+    return (
+      (await eapi<{ data: { categorys: Category[] } }>("/api/homepage/daily/song/config/get")).data
+        .categorys || []
+    ).map(style);
+  },
+  async styleDaily() {
+    const { data: d } = await eapi<{ data: { tags: Category; dailySongs: ServiceSong[] } }>(
+      "/api/homepage/category/daily/song/list",
+    );
+    return { picked: style(d.tags), tracks: await hydrate(d.dailySongs) };
+  },
+  async saveStyleTags({ category, tags }: { category: string; tags: string[] }) {
+    await eapi("/api/homepage/daily/song/tag/save", {
+      tags: '{"categoryId":' + id(category) + ',"tagIds":[' + tags.map(id).join(",") + "]}",
+    });
+  },
+  async featured({ limit }: Limit) {
+    return (
+      (await web<{ result: ServicePlaylist[] }>("/api/personalized/playlist", { limit })).result ||
+      []
+    ).map(toPlaylist);
+  },
+  async recommended() {
+    return (await pickedForYou()).map((p) =>
+      toPlaylist({ ...p, playCount: (p as { playcount?: number }).playcount ?? p.playCount }),
+    );
+  },
+  async charts() {
+    return ((await web<{ list: ServiceChart[] }>("/api/toplist/detail")).list || []).map((p) => ({
+      ...toPlaylist(p),
+      preview: p.tracks?.map(({ first, second }) => ({ first, second })),
+    }));
+  },
+  async highQuality({ limit }: Limit) {
+    return (
+      (
+        await web<{ playlists: ServicePlaylist[] }>("/api/playlist/highquality/list", {
+          cat: "全部",
+          limit,
+          lasttime: 0,
+        })
+      ).playlists || []
+    ).map(toPlaylist);
+  },
+  async category({ category, limit }: Limit & { category: string }) {
+    return (
+      (
+        await web<{ playlists: ServicePlaylist[] }>("/api/playlist/list", {
+          cat: category,
+          order: "hot",
+          limit,
+          offset: 0,
+          total: true,
+        })
+      ).playlists || []
+    ).map(toPlaylist);
+  },
+  async suggestions({ query }: { query: string }) {
+    const { result: r } = await web<{
+      result: {
+        songs?: ServiceSong[];
+        albums?: ServiceAlbum[];
+        artists?: ServiceArtist[];
+        playlists?: ServicePlaylist[];
+        order?: string[];
+      };
+    }>("/api/search/suggest/web", { s: query });
+    return {
+      tracks: r?.songs?.map((t) => toTrack(t)),
+      albums: r?.albums?.map(toAlbum),
+      artists: r?.artists?.map(basic),
+      playlists: r?.playlists?.map(toPlaylist),
+      order: r?.order?.map((k) => (k === "songs" ? "tracks" : k)),
+    };
+  },
+};
+export const radio = {
+  async fm({ mode = "" }: { mode?: string } = {}) {
+    return details(
+      (
+        (await eapi<{ data: ServiceSong[] }>("/api/v1/radio/get", { mode, limit: 3 })).data || []
+      ).map((t) => t.id),
+    );
+  },
+  async trash({ id }: ByID) {
+    await eapi("/api/radio/trash/add", { songId: id, alg: "RT", time: "25" });
+  },
+  async heartMode({ song, start, playlist }: { song: string; start: string; playlist: string }) {
+    const r = await eapi<{ data: { songInfo?: ServiceSong }[] }>(
+      "/api/playmode/intelligence/list",
+      { songId: song, startMusicId: start, playlistId: playlist, type: "fromPlayOne", count: 1 },
+    );
+    return hydrate((r.data || []).flatMap((d) => (d.songInfo ? [d.songInfo] : [])));
+  },
+};
+async function summary(pid: string, fresh = false) {
+  const r = await web<{ playlist: ServicePlaylist }>("/api/v6/playlist/detail", {
+    id: id(pid),
+    n: 0,
+    ...(fresh ? { t: Date.now() } : {}),
+  });
+  if (String(r.playlist?.id) !== pid) throw Error("Playlist not found");
+  return toPlaylist(r.playlist);
+}
+const library = {
+  async userPlaylists({ user }: User) {
+    const ps = (await userPlaylists(user)).map(toPlaylist);
+    return { made: ps.filter((p) => !p.saved), saved: ps.filter((p) => p.saved) };
+  },
+  summary: ({ id }: ByID) => summary(id),
+  async moveTracks({ playlist, ids, before }: IDs & { playlist: string; before: string }) {
+    const epoch = session.epoch;
+    requireAccount();
+    const p = await summary(playlist, true),
+      had = p.trackIds || [];
+    if (p.trackCount > had.length || session.epoch !== epoch) throw Error("Incomplete playlist");
+    const moved = [...new Set(ids)].filter((k) => had.includes(k)),
+      want = had.filter((k) => !moved.includes(k));
+    const at = before === "-1" ? 0 : before ? want.indexOf(before) : want.length;
+    if (at < 0) throw Error("Invalid destination");
+    want.splice(at, 0, ...moved);
+    if (had.join() === want.join()) return had;
+    await eapi("/api/playlist/manipulate/tracks", {
+      op: "update",
+      pid: playlist,
+      trackIds: "[" + want.map(id).join() + "]",
+    });
+    for (let i = 0; i < 5; i++) {
+      if (i) await new Promise((done) => setTimeout(done, 700));
+      if (epoch !== session.epoch) break;
+      const got = (await summary(playlist, true)).trackIds;
+      if (got?.join() === want.join()) return got;
+    }
+    throw Error("Playlist order could not be verified");
+  },
+  async likedIds({ user }: User) {
+    return ((await eapi<{ ids: string[] }>("/api/song/like/get", { uid: user })).ids || []).map(
+      String,
+    );
+  },
+  details: ({ ids }: IDs) => details(ids),
+  async artistSongs({ id, limit, offset }: ByID & Page) {
+    const r = await web<{ songs: ServiceSong[]; total: number; more: boolean }>(
+        "/api/v1/artist/songs",
+        { id, limit, offset, order: "time" },
+        "POST",
+      ),
+      songs = r.songs || [];
+    return {
+      tracks: await details(songs.map((t) => t.id)),
+      total: r.total,
+      more: !!songs.length && (r.more || offset + songs.length < r.total),
+    };
+  },
+  artistAlbums: ({ id, limit, offset }: ByID & Page) => artistAlbums(id, offset, limit),
+  followedArtists: allFollowedArtists,
+};
+type Thread = { thread: string };
+const threads = {
+  async comments({ thread, offset, limit }: Thread & Page) {
+    const r = await web<{
+      comments: ServiceComment[];
+      hotComments: ServiceComment[];
+      total: number;
+      more: boolean;
+    }>("/api/v1/resource/comments/" + encodeURIComponent(thread), { offset, limit });
+    return {
+      comments: r.comments?.map(toComment),
+      hot: offset ? undefined : r.hotComments?.map(toComment),
+      more: r.more,
+      total: r.total,
+    };
+  },
+  async post({ thread, text }: Thread & { text: string }) {
+    const { comment } = await eapi<{ comment: ServiceComment }>("/api/resource/comments/add", {
+      threadId: thread,
+      content: text,
+    });
+    if (!comment) throw Error("Comment not returned");
+    return toComment(comment);
+  },
+  async delete({ thread, id }: Thread & ByID) {
+    await eapi("/api/resource/comments/delete", { threadId: thread, commentId: id });
+  },
+  async like({ thread, id, on }: Thread & ByID & { on: boolean }) {
+    await eapi("/api/v1/comment/" + (on ? "like" : "unlike"), { threadId: thread, commentId: id });
+  },
+  async counts({ thread }: Thread) {
+    if (!thread.startsWith("R_AL_3_")) throw Error("not supported by this source");
+    const r = await web<{ subCount: number; commentCount: number; shareCount: number }>(
+      "/api/album/detail/dynamic",
+      { id: id(thread.slice(7)) },
+    );
+    return { saved: r.subCount, comments: r.commentCount, shares: r.shareCount };
+  },
+};
+type Shows = { djRadios: ServiceShow[]; hasMore: boolean };
+const podcasts = {
+  async recommended() {
+    return ((await web<Shows>("/api/djradio/recommend/v1")).djRadios || []).map(toShow);
+  },
+  async hot({ limit, offset }: Page) {
+    const r = await web<Shows>("/api/djradio/hot/v1", { limit, offset });
+    return { shows: (r.djRadios || []).map(toShow), more: !!r.hasMore };
+  },
+  async created({ user }: User) {
+    return ((await web<Shows>("/api/djradio/get/byuser", { userId: user })).djRadios || []).map(
+      toShow,
+    );
+  },
+  async liked({ episodes }: { episodes: string[] }) {
+    const r = await eapi<{ data: { resourceId: string; liked: boolean }[] }>(
+      "/api/resource/commentInfo/list",
+      { resourceType: "1", resourceIds: "[" + episodes.map(id).join() + "]" },
+    );
+    return Object.fromEntries((r.data || []).map((p) => [p.resourceId, !!p.liked]));
+  },
+  async episodes({ show: s, limit, offset }: Page & { show: string }) {
+    const r = await show({ id: s, limit, offset });
+    return { tracks: r.episodes, more: r.more, total: r.show.episodeCount };
+  },
+};
+export const cloudy = {
+  membership,
+  discover,
+  radio,
+  library,
+  threads,
+  songInfo,
+  podcasts,
+  social,
+  cloud: { ...drive, lyrics: cloudLyrics },
+  scrobble,
+  listening,
+  download: { stream },
+};

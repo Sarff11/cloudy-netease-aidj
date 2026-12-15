@@ -81,7 +81,8 @@ export function storeCookies(headers: Headers, generation: number) {
   const cookies = load("cookies", {});
   let changed = false;
   for (const line of values) {
-    const match = /^\s*(MUSIC_U|__csrf|NMTID)=([^;]*)/.exec(line);
+    const match =
+      /^\s*(MUSIC_U|__csrf|NMTID|WNMCID|JSESSIONID-WYYY|_ntes_nnid|_ntes_nuid)=([^;]*)/.exec(line);
     if (!match) continue;
     if (!match[2] || /;\s*max-age=0(?:;|$)/i.test(line)) delete cookies[match[1]];
     else cookies[match[1]] = match[2];

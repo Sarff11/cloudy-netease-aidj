@@ -92,10 +92,10 @@ export async function weapi<T = object>(path: string, data: Params, allowed = [2
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent":
-          "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "User-Agent": UA,
+        Origin: SITE,
         Referer: `${SITE}/`,
-        Cookie: `os=pc; appver=2.7.1.198277; ${cookieHeader(cookies)}`,
+        Cookie: cookieHeader(cookies),
         Accept: "*/*",
         "Accept-Language": "en-US,en;q=0.5",
       },
@@ -157,7 +157,7 @@ export function parseResponse(text: string): unknown {
   const keys: string[] = [];
   let key = "";
   return JSON.parse(
-    text.replace(/"(?:\\.|[^"\\])*"\s*:?|[{}\[\],]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (token) => {
+    text.replace(/"(?:\\.|[^"\\])*"\s*:?|[{}[\],]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (token) => {
       if (token.startsWith('"')) {
         if (token.endsWith(":")) key = JSON.parse(token.slice(0, -1));
       } else if (token === "[" || token === "{") {

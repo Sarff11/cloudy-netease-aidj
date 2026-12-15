@@ -468,7 +468,7 @@ test("podcast publisher links work in discovery, subscriptions, search and detai
 
 // Broken publisher IDs must not make otherwise playable podcasts unavailable.
 test("invalid or absent publisher IDs leave the host name without a link", async () => {
-  for (const userId of [undefined, null, 0, -1, "abc", "8&other=1", Number.MAX_SAFE_INTEGER + 1]) {
+  for (const userId of [undefined, null, 0, -1, "abc", "8&other=1", "9223372036854775808"]) {
     const h = await harness(({ path }) => {
       if (path === "/api/djradio/v2/get")
         return { data: { id: 30, dj: { userId, nickname: "Host" } } };

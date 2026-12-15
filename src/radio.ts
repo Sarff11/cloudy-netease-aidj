@@ -14,34 +14,7 @@ export function coverURLs(urls: (string | undefined)[]) {
 }
 
 export function stations() {
-  const covers = load("stationCovers", {});
-  return [
-    {
-      id: "fm:DEFAULT",
-      name: tr("Recommended"),
-      description: tr("Music picked for your taste, one song after another"),
-    },
-    {
-      id: "fm:FAMILIAR",
-      name: tr("Familiar"),
-      description: tr("Music picked for your taste, one song after another"),
-    },
-    {
-      id: "fm:EXPLORE",
-      name: tr("Explore"),
-      description: tr("Music picked for your taste, one song after another"),
-    },
-    {
-      id: "heart",
-      name: tr("Heart Mode"),
-      description: tr(
-        "Start with the music you love\nDiscover similar music based on the songs you've liked, mixed with your favourites",
-      ),
-    },
-  ].map((station) => ({
-    ...station,
-    imageUrl: covers[station.id] || "",
-  }));
+  return [{ id: "fm", name: "私人 FM" }];
 }
 
 export function rememberStationCover(station: string, tracks: Track[], generation: number) {
@@ -53,6 +26,10 @@ export function rememberStationCover(station: string, tracks: Track[], generatio
 }
 
 export async function stationNext({ id: station }: ByID) {
+  if (station === "fm") {
+    const r = await eapi<{ data: ServiceSong[] }>("/api/v1/radio/get", { mode: "", limit: 3 });
+    return details((r.data || []).map((t) => t.id));
+  }
   const me = requireAccount();
   const generation = session.epoch;
   if (station === "heart") {

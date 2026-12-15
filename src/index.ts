@@ -26,3 +26,5 @@ export { show, shows, subscribeShow } from "./podcasts.js";
 export { stationNext, stations } from "./radio.js";
 export { played, recent } from "./recent.js";
 export { search, suggest } from "./search.js";
+
+export { cloudy } from "./extensions.js";

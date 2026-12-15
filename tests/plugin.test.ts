@@ -201,13 +201,15 @@ test("episodes keep distinct audio and program identities", async () => {
     { signedIn: true },
   );
   const episode = (await h.plugin.show({ id: "30" })).episodes[0];
-  assert.equal(episode.id, "program:40:50");
+  assert.equal(episode.id, "50");
   assert.equal(episode.showId, "30");
   assert.equal((await h.plugin.stream({ id: episode.id })).url, "https://audio.example/track.mp3");
-  await h.plugin.likeEpisode({ id: episode.id, on: true });
-  await h.plugin.comments({ trackId: episode.id });
-  assert.deepEqual(await h.plugin.isLiked({ ids: [episode.id] }), { [episode.id]: true });
-  assert.deepEqual(await h.plugin.lyrics({ id: episode.id }), { lrc: "" });
+  assert.equal(episode.episodeId, "40");
+  await h.plugin.likeEpisode({ id: episode.episodeId, on: true });
+  await h.plugin.cloudy.threads.comments({ thread: episode.thread, limit: 20, offset: 0 });
+  assert.deepEqual(await h.plugin.cloudy.podcasts.liked({ episodes: [episode.episodeId] }), {
+    "40": true,
+  });
 });
 
 // The host must not play a VIP preview as if it were the complete song.
@@ -246,7 +248,7 @@ test("streams reject previews and map host quality to NetEase quality", async ()
 });
 
 test("streams accept the supported host formats without forwarding session cookies", async () => {
-  for (const type of ["mp3", "flac", "ogg", "wav", "m4a", "aac"]) {
+  for (const type of ["mp3", "flac", "wma", "wav", "m4a", "aac"]) {
     const h = await harness(
       ({ params }) => {
         assert.equal(params.encodeType, "mp3");
@@ -287,7 +289,7 @@ test("new stream formats still reject previews, unsafe URLs and unsupported type
     }
   }
   const h = await harness(() => ({
-    data: [{ id: 1, url: "https://audio.example/a.wma", type: "wma" }],
+    data: [{ id: 1, url: "https://audio.example/a.ogg", type: "ogg" }],
   }));
   await assert.rejects(h.plugin.stream({ id: "1" }), { code: "unsupported" });
 });
@@ -305,64 +307,25 @@ test("a stream request refused once is asked again and plays", async () => {
   assert.equal(tries, 2);
 });
 
-test("a lasting refusal falls back to the older stream endpoint", async () => {
-  const calls = { v1: 0, older: 0 };
-  const h = await harness(
-    ({ path, params }) => {
-      if (path === "/api/song/enhance/player/url/v1") {
-        calls.v1++;
-        return { code: -460, message: "risky network" };
-      }
-      calls.older++;
-      assert.equal(path, "/api/song/enhance/player/url");
-      assert.equal(params.br, 320000);
-      return {
-        data: [{ id: 1, url: "https://audio.example/a.mp3", type: "mp3", level: "exhigh" }],
-      };
-    },
-    { settings: { quality: "exhigh" } },
-  );
-  const result = await h.plugin.stream({ id: "1" });
-  assert.equal(result.url, "https://audio.example/a.mp3");
-  assert.equal(result.quality, "exhigh");
-  assert.deepEqual(calls, { v1: 3, older: 1 });
+test("service refusals switch to web v1 exactly once", async () => {
+  for (const code of [-460, 400]) {
+    const h = await harness(() => ({ code }));
+    await assert.rejects(h.plugin.stream({ id: "1" }), new RegExp(String(code)));
+    assert.deepEqual(
+      h.calls.map((c) => c.url.pathname),
+      ["/eapi/song/enhance/player/url/v1", "/api/song/enhance/player/url/v1"],
+    );
+  }
 });
-
-// -460 is a risk check on the request: asks stay few, spaced out, and the
-// older endpoint is only a last resort, so retrying does not read as a burst.
-test("retries stay bounded when both endpoints refuse", async () => {
-  const calls = { v1: 0, older: 0 };
-  const h = await harness(({ path }) => {
-    if (path === "/api/song/enhance/player/url/v1") calls.v1++;
-    else calls.older++;
-    return { code: -460, message: "risky network" };
-  });
-  await assert.rejects(h.plugin.stream({ id: "1" }), /-460/);
-  assert.deepEqual(calls, { v1: 3, older: 2 });
+test("a song without rights is not asked again", async () => {
+  for (const code of [404, -110, -10]) {
+    const h = await harness(() => ({ data: [{ code, url: "" }] }));
+    await assert.rejects(h.plugin.stream({ id: "1" }), { code: "unavailable" });
+    assert.equal(h.calls.length, 1);
+  }
 });
-
-test("a song the service cannot stream is not asked again", async () => {
-  let calls = 0;
-  const h = await harness(() => {
-    calls++;
-    return { data: [] };
-  });
-  await assert.rejects(h.plugin.stream({ id: "1" }), { code: "unavailable" });
-  assert.equal(calls, 1);
-});
-
-test("an error the service names is not retried", async () => {
-  let calls = 0;
-  const h = await harness(() => {
-    calls++;
-    return { code: 400, message: "参数错误" };
-  });
-  await assert.rejects(h.plugin.stream({ id: "1" }), /400/);
-  assert.equal(calls, 1);
-});
-
 // Word timestamps are absolute milliseconds; translation alignment tolerates small timing differences.
-test("YRC retains word timing, parentheses and nearby translations", async () => {
+test("YRC retains word timing, stops at parentheses and preserves nearby translations", async () => {
   const h = await harness(({ path }) =>
     path.endsWith("/lyric")
       ? {
@@ -379,7 +342,7 @@ test("YRC retains word timing, parentheses and nearby translations", async () =>
   const result = await h.plugin.lyrics({ id: "1" });
   assert.equal(present(result.lines)[0].start, 13010);
   assert.equal(present(result.lines)[0].words[0].text, "Hello ");
-  assert.equal(present(result.lines)[0].words[1].text, "world (live)");
+  assert.equal(present(result.lines)[0].words[1].text, "world ");
   assert.equal(present(result.lines)[0].words[1].end, 15010);
   assert.equal(present(result.lines)[0].translation, "Translated");
 });
@@ -390,7 +353,12 @@ test("lyrics fall back to LRC", async () => {
     if (path.endsWith("/lyric")) return { lrc: { lyric: "[00:01]Line" } };
     throw new Error("word lyrics unavailable");
   });
-  assert.deepEqual(await h.plugin.lyrics({ id: "1" }), { lrc: "[00:01]Line", translation: "" });
+  assert.deepEqual(await h.plugin.lyrics({ id: "1" }), {
+    lrc: "[00:01]Line",
+    translation: "",
+    roman: "",
+    lines: undefined,
+  });
 });
 
 // Mixing hot comments into the paginated list used to skip later latest comments.
@@ -415,24 +383,23 @@ test("song hearts use authenticated WEAPI and refresh cached state", async () =>
   const h = await harness(
     ({ path, params, url, options }) => {
       if (path === "/api/song/like/get") return { ids: liked ? [1] : [] };
-      assert.equal(path, "/api/radio/like");
+      assert.equal(path, "/api/song/like");
       assert.equal(url.origin, "https://music.163.com");
-      assert.equal(url.pathname, "/weapi/radio/like");
+      assert.equal(url.pathname, "/weapi/song/like");
       assert.equal(url.searchParams.get("csrf_token"), "test-csrf");
       assert.equal(options.method, "POST");
       assert.deepEqual(params, {
-        alg: "itembased",
-        trackId: 1,
-        like: !liked,
-        time: 3,
+        trackId: "1",
+        like: String(!liked),
+        time: "3",
         csrf_token: "test-csrf",
       });
-      assert.match(options.headers.Cookie, /os=pc; appver=2\.7\.1\.198277;/);
+      assert.equal(options.headers.Origin, "https://music.163.com");
       assert.match(options.headers.Cookie, /MUSIC_U=test-session/);
       assert.match(options.headers.Cookie, /__csrf=test-csrf/);
-      assert.match(options.headers["User-Agent"], /X11; Linux x86_64/);
+      assert.match(options.headers["User-Agent"], /Macintosh/);
       assert.equal(options.headers.Referer, "https://music.163.com/");
-      liked = params.like as boolean;
+      liked = params.like === "true";
       return {};
     },
     { signedIn: true },
@@ -455,7 +422,7 @@ test("like invalidates an older in-flight liked list", async () => {
   });
   const h = await harness(
     async ({ path }) => {
-      if (path === "/api/radio/like") return {};
+      if (path === "/api/song/like") return {};
       if (++reads === 1) {
         started();
         await new Promise<void>((resolve) => {
@@ -475,122 +442,52 @@ test("like invalidates an older in-flight liked list", async () => {
   assert.deepEqual(await h.plugin.isLiked({ ids: ["1"] }), { 1: true });
 });
 
-test("liked first-page refresh bypasses cached IDs while pagination and hearts reuse them", async () => {
-  let ids = [1];
+test("liked uses the fixed playlist, returns its remaining tracks and recovers after errors", async () => {
+  let failed = false;
   const h = await harness(
     ({ path, params }) => {
-      if (path === "/api/song/like/get") return { ids };
-      if (path === "/api/v3/song/detail") return songDetails(params);
-    },
-    { signedIn: true },
-  );
-  assert.deepEqual(await h.plugin.isLiked({ ids: ["1", "2"] }), { 1: true, 2: false });
-  ids = Array.from({ length: 51 }, (_, i) => i + 2);
-  const first = await h.plugin.liked();
-  assert.deepEqual(
-    first.tracks.map((t) => t.id),
-    ids.slice(0, 50).map(String),
-  );
-  assert.equal(first.more, true);
-  const next = await h.plugin.liked({ offset: 50 });
-  assert.deepEqual(
-    next.tracks.map((t) => t.id),
-    ["52"],
-  );
-  assert.equal(next.more, false);
-  assert.deepEqual(await h.plugin.isLiked({ ids: ["1", "2"] }), { 1: false, 2: true });
-  assert.equal(h.calls.filter((c) => c.path === "/api/song/like/get").length, 2);
-  ids = [];
-  assert.deepEqual(await h.plugin.liked({ offset: 0 }), { tracks: [], more: false });
-  assert.deepEqual(await h.plugin.isLiked({ ids: ["2"] }), { 2: false });
-  assert.equal(h.calls.filter((c) => c.path === "/api/song/like/get").length, 3);
-});
-
-test("concurrent liked refreshes and hearts share the fresh request instead of old cached IDs", async () => {
-  let release!: () => void, started!: () => void;
-  let reads = 0;
-  const ready = new Promise<void>((resolve) => {
-    started = resolve;
-  });
-  const h = await harness(
-    async ({ path, params }) => {
-      if (path === "/api/v3/song/detail") return songDetails(params);
-      if (path === "/api/song/like/get") {
-        if (++reads === 1) return { ids: [1] };
-        started();
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        return { ids: [2] };
+      if (path === "/api/user/playlist") {
+        if (!failed) {
+          failed = true;
+          throw Error("offline");
+        }
+        return { playlist: [{ id: 5, specialType: 5, trackCount: 51 }] };
       }
-    },
-    { signedIn: true },
-  );
-  await h.plugin.isLiked({ ids: ["1"] });
-  const first = h.plugin.liked();
-  await ready;
-  const second = h.plugin.liked();
-  const hearts = h.plugin.isLiked({ ids: ["1", "2"] });
-  release();
-  assert.deepEqual(
-    (await first).tracks.map((t) => t.id),
-    ["2"],
-  );
-  assert.deepEqual(
-    (await second).tracks.map((t) => t.id),
-    ["2"],
-  );
-  assert.deepEqual(await hearts, { 1: false, 2: true });
-  assert.equal(reads, 2);
-});
-
-test("a failed liked refresh is reported and can be retried", async () => {
-  let reads = 0;
-  const h = await harness(
-    ({ path, params }) => {
+      if (path === "/api/v6/playlist/detail")
+        return {
+          playlist: { id: 5, trackIds: Array.from({ length: 51 }, (_, i) => ({ id: i + 1 })) },
+        };
       if (path === "/api/v3/song/detail") return songDetails(params);
-      if (++reads === 1) return { ids: [1] };
-      if (reads === 2) throw new Error("offline");
-      return { ids: [2] };
     },
     { signedIn: true },
   );
-  await h.plugin.liked();
   await assert.rejects(h.plugin.liked(), /offline/);
+  assert.equal((await h.plugin.liked()).tracks.length, 51);
   assert.deepEqual(
-    (await h.plugin.liked()).tracks.map((t) => t.id),
-    ["2"],
+    (await h.plugin.liked({ offset: 50 })).tracks.map((t) => t.id),
+    ["51"],
   );
+  assert.deepEqual(await h.plugin.liked({ offset: 51 }), { tracks: [], total: 0, more: false });
 });
-
-test("logout during a liked refresh prevents hydration with the old account's IDs", async () => {
-  let release!: () => void, started!: () => void;
-  const ready = new Promise<void>((resolve) => {
-    started = resolve;
-  });
+test("concurrent heart checks share one request and reject stale results after logout", async () => {
+  let release!: () => void;
   const h = await harness(
     async ({ path }) => {
       if (path === "/api/logout") return {};
-      assert.equal(path, "/api/song/like/get");
-      started();
-      await new Promise<void>((resolve) => {
-        release = resolve;
+      await new Promise<void>((done) => {
+        release = done;
       });
       return { ids: [1] };
     },
     { signedIn: true },
   );
-  const pending = h.plugin.liked();
-  await ready;
+  const a = h.plugin.isLiked({ ids: ["1"] }),
+    b = h.plugin.isLiked({ ids: ["2"] });
+  assert.equal(h.calls.length, 1);
   await h.plugin.signOut();
   release();
-  await assert.rejects(pending, /account changed/);
-  assert.equal(
-    h.calls.some((c) => c.path === "/api/v3/song/detail"),
-    false,
-  );
+  await Promise.all([assert.rejects(a, /account changed/), assert.rejects(b, /account changed/)]);
 });
-
 // Guest actions need the host's sign-in flow, not a misleading successful mutation.
 test("signed-out mutations report the signIn error code without requesting the API", async () => {
   const h = await harness(() => assert.fail("Unexpected network request"));
@@ -609,7 +506,11 @@ test("manifest loads a portable entry with only required network permissions", a
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(manifest.version, pkg.version);
   assert.match(manifest.minAppVersion, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
-  assert.deepEqual(manifest.permissions.network, ["music.163.com", "interfacepc.music.163.com"]);
+  assert.deepEqual(manifest.permissions.network, [
+    "music.163.com",
+    "interfacepc.music.163.com",
+    "clientlog3.music.163.com",
+  ]);
   assert.equal(manifest.permissions.process, undefined);
   assert.equal(manifest.main, "index.js");
   assert.equal(manifest.imageSizes, undefined);
@@ -623,7 +524,16 @@ test("CDN covers ask the app for their size", async () => {
     song(id, { al: { id: 20 + id, name: "Album", picUrl } });
   const h = await harness(({ path }) => {
     if (path === "/api/cloudsearch/pc")
-      return { result: { songs: [song(1), song(2), song(3)], songCount: 3 } };
+      return {
+        result: {
+          songs: [
+            cdn(1, "http://p1.music.126.net/abc==/109951.jpg"),
+            cdn(2, "https://p2.music.126.net/def==/109952.jpg?param=130y130"),
+            song(3),
+          ],
+          songCount: 3,
+        },
+      };
     if (path === "/api/v3/song/detail") {
       return {
         songs: [

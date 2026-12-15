@@ -6,7 +6,7 @@
   "main": "index.js",
   "playback": "stream",
   "permissions": {
-    "network": ["music.163.com", "interfacepc.music.163.com"]
+    "network": ["music.163.com", "interfacepc.music.163.com", "clientlog3.music.163.com"]
   },
   "settings": [
     {
@@ -50,7 +50,20 @@
   "cloudy": {
     "api": 1,
     "minVersion": "2.0.0",
-    "extensions": {},
+    "extensions": {
+      "membership": 1,
+      "discover": 1,
+      "radio": 1,
+      "library": 1,
+      "threads": 1,
+      "songInfo": 1,
+      "podcasts": 1,
+      "social": 1,
+      "cloud": 1,
+      "scrobble": 1,
+      "listening": 1,
+      "download": 1
+    },
     "qualities": [
       {
         "id": "standard",

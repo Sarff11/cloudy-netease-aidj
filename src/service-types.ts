@@ -50,6 +50,9 @@ export interface Privilege {
   pl: number;
 }
 export interface ServiceSong {
+  programId?: ID;
+  podcastId?: ID;
+  description?: string;
   mark?: number;
   no?: number | string;
   cd?: number | string;

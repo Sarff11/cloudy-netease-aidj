@@ -26,7 +26,11 @@ test("bundle, sources, tests and tooling retain the required license headers", a
     for (const name of await readdir(resolve(root, directory), { recursive: true })) {
       if (name.endsWith(".ts")) {
         assert.ok(
-          (await readFile(resolve(root, directory, name), "utf8")).startsWith(header),
+          (await readFile(resolve(root, directory, name), "utf8"))
+            .replaceAll("\r", "")
+            .match(
+              /^\/\/ SPDX-FileCopyrightText: 2026 (Kaede Akino|Cloudy contributors)\n\/\/ SPDX-License-Identifier: AGPL-3\.0-or-later\n/,
+            ),
           `${directory}/${name}`,
         );
       }
@@ -51,10 +55,13 @@ test("bundle is standalone, preserves exports, metadata, locales and permissions
     await readFile(resolve(root, "tests/fixtures/exports.json"), "utf8"),
   );
   assert.deepEqual(outputs[0].exports.toSorted(), expected);
-  // The only bundled dependency supplies host-compatible AES-CBC for WEAPI.
+  // Only bundle host-compatible crypto and KRC compression.
   assert.ok(
     Object.keys(meta.inputs).every(
-      (file) => file.startsWith("src/") || file.includes("node_modules/@noble/ciphers/"),
+      (file) =>
+        file.startsWith("src/") ||
+        file.includes("node_modules/@noble/ciphers/") ||
+        file.includes("node_modules/fflate/"),
     ),
   );
   for (const name of ["plugin.json", "locales/zh-CN.json", "LICENSE"]) {
@@ -63,7 +70,11 @@ test("bundle is standalone, preserves exports, metadata, locales and permissions
       await readFile(resolve(root, name)),
     );
   }
-  assert.deepEqual(manifest.permissions.network, ["music.163.com", "interfacepc.music.163.com"]);
+  assert.deepEqual(manifest.permissions.network, [
+    "music.163.com",
+    "interfacepc.music.163.com",
+    "clientlog3.music.163.com",
+  ]);
   assert.equal(manifest.permissions.process, undefined);
   // Catch cycles even when a bundler can silently flatten them.
   const visit = (path: string, chain: Set<string>) => {

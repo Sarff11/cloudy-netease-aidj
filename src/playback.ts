@@ -8,6 +8,7 @@ import type { ServiceLyrics, ServiceStream } from "./service-types.js";
 import type { ByID, LyricLine, LyricWord } from "./types.js";
 import { fail, https, tr } from "./utils.js";
 
+import { unzlibSync, strFromU8 } from "fflate";
 import { accountNow } from "./session.js";
 export function timedTranslations(text: string) {
   const out = [];
@@ -64,30 +65,66 @@ export function parseYRC(text: string, translation: string, lrc = "") {
       }),
     );
 
-  for (const t of timedTranslations(translation)) {
-    let best = null,
-      gap = 1500;
-    for (const line of lines) {
-      const distance = Math.abs(line.start - t.start);
-      if (distance < gap) {
-        best = line;
-        gap = distance;
+  const trans = timedTranslations(translation),
+    used = new Set<number>();
+  function nearest(rows: typeof plain, at: number, reach = 1500, allow = (_i: number) => true) {
+    let best = -1;
+    rows.forEach((l, i) => {
+      const gap = Math.abs(l.start - at);
+      if (gap < reach && allow(i)) {
+        best = i;
+        reach = gap;
       }
-    }
-    if (best && !best.translation) best.translation = t.text;
+    });
+    return best;
   }
-
-  for (const t of timedTranslations(translation)) {
-    if (lines.some((l) => l.translation === t.text && Math.abs(l.start - t.start) < 1500)) continue;
-    const near = plain
-      .filter((l) => Math.abs(l.start - t.start) < 1500)
-      .sort((a, b) => Math.abs(a.start - t.start) - Math.abs(b.start - t.start))[0];
-    if (!near) continue;
-    const norm = (s: string) => s.toLowerCase().replace(/[sp{P}]/gu, "");
-    const match = lines
-      .filter((l) => !l.translation && norm(l.text) === norm(near.text))
-      .sort((a, b) => Math.abs(a.start - near.start) - Math.abs(b.start - near.start))[0];
-    if (match) match.translation = t.text;
+  const of = new Map<number, number>();
+  trans.forEach((t, k) => {
+    const j = nearest(lines, t.start);
+    if (j >= 0 && !lines[j].translation) {
+      lines[j].translation = t.text;
+      used.add(k);
+    }
+    const i = nearest(plain, t.start);
+    if (i >= 0 && !of.has(i)) of.set(i, k);
+  });
+  if (!trans.length || used.size === trans.length) return lines;
+  // Align once-sung verses by their median offset, then repeated verses and unmatched lines.
+  function key(l: { text: string }) {
+    return l.text
+      .replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248))
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]/gu, "");
+  }
+  const from = plain.map(key),
+    to = lines.map(key),
+    gaps: number[] = [];
+  from.forEach((s, i) => {
+    const j = to.indexOf(s);
+    if (s && j >= 0 && j === to.lastIndexOf(s) && from.indexOf(s) === from.lastIndexOf(s))
+      gaps.push(lines[j].start - plain[i].start);
+  });
+  const shift = gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] || 0;
+  const taken = new Set<number>(),
+    pairs = new Map<number, number>();
+  for (const exact of [true, false])
+    from.forEach((s, i) => {
+      if (pairs.has(i) || (exact && !s)) return;
+      const j = nearest(
+        lines,
+        plain[i].start + shift,
+        exact ? 5000 : 1500,
+        (j) => !taken.has(j) && (!exact || to[j] === s),
+      );
+      if (j >= 0) {
+        taken.add(j);
+        pairs.set(i, j);
+      }
+    });
+  for (const [i, j] of pairs) {
+    const k = of.get(i);
+    if (k !== undefined && !used.has(k) && !lines[j].translation)
+      lines[j].translation = trans[k].text;
   }
   return lines;
 }
@@ -137,6 +174,37 @@ function placeholder(lrc: string) {
 function build(lrc: string, yrc = "", translation = "", roman = "") {
   return { lrc, translation, roman, lines: yrc ? parseYRC(yrc, translation, lrc) : undefined };
 }
+
+function decodeKrc(text: string) {
+  text = text.trim();
+  if (!text || text.startsWith("[")) return text;
+  try {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const raw: number[] = [];
+    let bits = 0,
+      pending = 0;
+    for (const c of text.replace(/\s|=/g, "")) {
+      const v = alphabet.indexOf(c);
+      if (v < 0) return "";
+      pending = (pending << 6) | v;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        raw.push((pending >>> bits) & 255);
+      }
+    }
+    if (String.fromCharCode(...raw.slice(0, 4)) !== "krc1") return "";
+    const key = [64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, 206, 210, 110, 105];
+    return strFromU8(
+      unzlibSync(
+        Uint8Array.from(raw.slice(4), (x, i) => x ^ key[i % 16]),
+        { out: new Uint8Array(4 << 20) },
+      ),
+    ).replace(/^\uFEFF/, "");
+  } catch {
+    return "";
+  }
+}
 export async function cloudLyrics({ id }: ByID) {
   const me = accountNow();
   if (!me) return build("");
@@ -145,8 +213,9 @@ export async function cloudLyrics({ id }: ByID) {
     { userId: me.id, songId: trackIdentity(id).audio, lv: -1, kv: -1 },
     [0, 200],
   );
-  const yrc = (r.krc || "")
+  const yrc = decodeKrc(r.krc || "")
     .split("\n")
+    .filter((l) => /^\[\d+,\d+\].*<\d+,\d+,\d+>/.test(l.trim()))
     .map((line) => {
       const start = /^\[(\d+),/.exec(line.trim())?.[1];
       return line

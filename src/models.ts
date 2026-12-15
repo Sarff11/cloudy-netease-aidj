@@ -39,7 +39,7 @@ function record(a: ServiceAlbum = {}) {
   return {
     ...basic(a),
     imageUrl: picture(a.picUrl),
-    explicit: !!((a.mark || 0) & 1048576),
+    explicit: !!(BigInt(a.mark || 0) & 1048576n),
     thread: key ? "R_AL_3_" + key : undefined,
   };
 }
@@ -82,8 +82,9 @@ export function toTrack(t: ServiceSong, privilege = t.privilege) {
         cs: !!privilege.cs,
       }
     : undefined;
+  const episodeId = sid(t.programId);
   const paid = t.fee === 1 || t.fee === 4,
-    unavailable = p ? !p.cs && (p.st < 0 || p.pl <= 0) : paid;
+    unavailable = episodeId ? false : p ? !p.cs && (p.st < 0 || p.pl <= 0) : paid;
   const badges = paid ? [t.fee === 1 ? "vip" : "paid"] : [];
   if (p?.cs) badges.push("cloud");
   else if (unavailable && paid && (!p || p.st >= 0)) badges.push("preview");
@@ -102,10 +103,13 @@ export function toTrack(t: ServiceSong, privilege = t.privilege) {
     artists: (t.ar || t.artists || []).map(basic),
     album: record(a),
     duration: t.dt ?? t.duration ?? 0,
-    url: `${SITE}/song?id=${t.id}`,
+    url: episodeId ? SITE + "/program?id=" + episodeId : SITE + "/song?id=" + t.id,
+    episodeId: episodeId || undefined,
+    showId: episodeId ? sid(t.podcastId) : undefined,
+    description: t.description,
     source: "netease",
-    thread: "R_SO_4_" + t.id,
-    explicit: !!((t.mark || 0) & 1048576),
+    thread: episodeId ? "A_DJ_1_" + episodeId : "R_SO_4_" + t.id,
+    explicit: !!(BigInt(t.mark || 0) & 1048576n),
     unavailable,
     badges,
     no: position(t.no),

@@ -1,18 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Kaede Akino
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { eapi, web } from "./api.js";
-import { toEpisode, trackIdentity } from "./models.js";
-import type { ServiceProgram, ServiceSong } from "./service-types.js";
-import { accountNow, load, save, session } from "./session.js";
-import { details, hydrate } from "./tracks.js";
+import { eapi } from "./api.js";
+import type { ServiceSong } from "./service-types.js";
+import { accountNow, load, session, save } from "./session.js";
+import { hydrate } from "./tracks.js";
 import type { ByID, Track } from "./types.js";
 import { tr } from "./utils.js";
-
+import { social } from "./activity.js";
 export async function recent() {
-  return recentTracks(100);
+  return (await social.plays({ limit: 100 })).map((p) => p.track);
 }
-
 export async function recentTracks(limit: number) {
   const generation = session.epoch;
   const local = load("recent", []).slice(0, limit);
@@ -29,21 +27,7 @@ export async function recentTracks(limit: number) {
     .slice(0, limit);
 }
 
-export async function played({ id: value }: ByID) {
-  const generation = session.epoch;
-  const identity = trackIdentity(value);
-  let track;
-  if (identity.program) {
-    const result = await web<{ program?: ServiceProgram }>("/api/dj/program/detail", {
-      id: identity.program,
-    });
-    if (result.program?.radio && result.program?.mainSong)
-      track = toEpisode(result.program, result.program.radio);
-  } else {
-    [track] = await details([value]);
-  }
-  if (generation === session.epoch && track) rememberTrack(track);
-}
+export async function played(_args: ByID) {}
 
 export function rememberTrack(track: Track) {
   save("recent", [track, ...load("recent", []).filter((t) => t.id !== track.id)].slice(0, 100));

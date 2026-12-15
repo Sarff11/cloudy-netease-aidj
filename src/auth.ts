@@ -79,7 +79,11 @@ export async function login() {
         "/api/login/qrcode/client/login",
         { key, type: 3 },
         [800, 801, 802, 803],
-      );
+      ).catch((e) => {
+        if (e instanceof Error && "code" in e) throw e;
+        return null;
+      });
+      if (!result) continue;
       active();
       if (result.code === 800) throw new Error(tr("The QR code expired. Please sign in again."));
       if (result.code === 802)
