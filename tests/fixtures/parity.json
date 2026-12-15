@@ -1,0 +1,3233 @@
+[
+  {
+    "call": "account",
+    "args": {},
+    "answer": {
+      "id": "7",
+      "name": "N",
+      "page": "profile"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/nuser/account/get",
+        "body": {
+          "profile": {
+            "userId": 7,
+            "nickname": "N"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "signIn",
+    "args": {},
+    "answer": {
+      "id": "7",
+      "name": "N",
+      "page": "profile"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/login/qrcode/unikey",
+        "body": {
+          "unikey": "key"
+        }
+      },
+      {
+        "path": "/api/login/qrcode/client/login",
+        "body": {
+          "code": 803
+        },
+        "headers": {
+          "set-cookie": "MUSIC_U=fixture"
+        }
+      },
+      {
+        "path": "/api/nuser/account/get",
+        "body": {
+          "profile": {
+            "userId": 7,
+            "nickname": "N"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "signOut",
+    "args": {},
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/logout",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "setSetting",
+    "args": {
+      "key": "quality",
+      "value": "jymaster"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": []
+  },
+  {
+    "call": "search",
+    "args": {
+      "query": "N",
+      "kind": "users",
+      "offset": 0,
+      "limit": 2
+    },
+    "answer": {
+      "users": [
+        {
+          "id": "7",
+          "name": "N"
+        }
+      ],
+      "total": 1
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/cloudsearch/pc",
+        "body": {
+          "result": {
+            "userprofiles": [
+              {
+                "userId": 7,
+                "nickname": "N"
+              }
+            ],
+            "userprofileCount": 1
+          }
+        },
+        "params": {
+          "limit": "2",
+          "type": "1002"
+        }
+      }
+    ]
+  },
+  {
+    "call": "suggest",
+    "args": {
+      "query": "A"
+    },
+    "answer": ["A"],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/search/suggest/web",
+        "body": {
+          "result": {
+            "songs": [
+              {
+                "id": 1,
+                "name": "A"
+              }
+            ],
+            "artists": [
+              {
+                "id": 1,
+                "name": "A"
+              }
+            ],
+            "order": ["songs"]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "playlists",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_PL_0_1",
+        "url": "https://music.163.com/playlist?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/user/playlist",
+        "body": {
+          "playlist": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "playlist",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "id": "1",
+      "name": "A",
+      "thread": "A_PL_0_1",
+      "url": "https://music.163.com/playlist?id=1",
+      "trackIds": ["1"],
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        }
+      ],
+      "trackCount": 1
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 1,
+            "trackIds": [
+              {
+                "id": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "album",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "album": {
+        "id": "1",
+        "name": "A",
+        "thread": "R_AL_3_1",
+        "url": "https://music.163.com/album?id=1"
+      },
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/album/1",
+        "body": {
+          "album": {
+            "id": 1,
+            "name": "A"
+          },
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "artist",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "artist": {
+        "id": "1",
+        "name": "A"
+      },
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        }
+      ],
+      "albums": [
+        {
+          "id": "1",
+          "name": "A",
+          "thread": "R_AL_3_1",
+          "url": "https://music.163.com/album?id=1"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/artist/1",
+        "body": {
+          "artist": {
+            "id": 1,
+            "name": "A"
+          },
+          "hotSongs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/artist/albums/1",
+        "body": {
+          "hotAlbums": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "liked",
+    "args": {
+      "offset": 0
+    },
+    "answer": {
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        }
+      ],
+      "total": 1
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/user/playlist",
+        "body": {
+          "playlist": [
+            {
+              "id": 1,
+              "name": "A",
+              "specialType": 5,
+              "trackCount": 1
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 1,
+            "trackIds": [
+              {
+                "id": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "recent",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "source": "netease",
+        "album": {
+          "id": "",
+          "name": ""
+        },
+        "duration": 0,
+        "thread": "R_SO_4_1",
+        "url": "https://music.163.com/song?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/play-record/song/list",
+        "body": {
+          "data": {
+            "list": [
+              {
+                "data": {
+                  "id": 1,
+                  "name": "A"
+                },
+                "playTime": 42,
+                "multiTerminalInfo": {
+                  "os": "pc"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "played",
+    "args": {
+      "id": "1"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": []
+  },
+  {
+    "call": "isLiked",
+    "args": {
+      "ids": ["1"]
+    },
+    "answer": {
+      "1": true
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/like/get",
+        "body": {
+          "ids": [1]
+        }
+      }
+    ]
+  },
+  {
+    "call": "like",
+    "args": {
+      "id": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/like",
+        "body": {},
+        "params": {
+          "trackId": "1",
+          "like": "true"
+        }
+      }
+    ]
+  },
+  {
+    "call": "likeEpisode",
+    "args": {
+      "id": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/resource/like",
+        "body": {},
+        "params": {
+          "threadId": "A_DJ_1_1"
+        }
+      }
+    ]
+  },
+  {
+    "call": "createPlaylist",
+    "args": {
+      "name": "A"
+    },
+    "answer": {
+      "id": "1",
+      "name": "A",
+      "thread": "A_PL_0_1",
+      "url": "https://music.163.com/playlist?id=1",
+      "mine": true
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/playlist/create",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "renamePlaylist",
+    "args": {
+      "id": "1",
+      "name": "A"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 0,
+            "trackIds": []
+          }
+        }
+      },
+      {
+        "path": "/api/playlist/update/name",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "deletePlaylist",
+    "args": {
+      "id": "1"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 0,
+            "trackIds": []
+          }
+        }
+      },
+      {
+        "path": "/api/playlist/remove",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "addToPlaylist",
+    "args": {
+      "id": "1",
+      "trackIds": ["2"]
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 0,
+            "trackIds": []
+          }
+        }
+      },
+      {
+        "path": "/api/playlist/manipulate/tracks",
+        "body": {},
+        "params": {
+          "op": "add",
+          "trackIds": "[2]"
+        }
+      }
+    ]
+  },
+  {
+    "call": "removeFromPlaylist",
+    "args": {
+      "id": "1",
+      "trackIds": ["2"]
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 0,
+            "trackIds": []
+          }
+        }
+      },
+      {
+        "path": "/api/playlist/manipulate/tracks",
+        "body": {},
+        "params": {
+          "op": "del",
+          "trackIds": "[2]"
+        }
+      }
+    ]
+  },
+  {
+    "call": "movePlaylistTrack",
+    "args": {
+      "id": "1",
+      "from": 1,
+      "to": 0
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 2,
+            "trackIds": [
+              {
+                "id": 1
+              },
+              {
+                "id": 2
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/playlist/manipulate/tracks",
+        "body": {},
+        "params": {
+          "trackIds": "[2,1]",
+          "op": "update"
+        }
+      }
+    ]
+  },
+  {
+    "call": "savePlaylist",
+    "args": {
+      "id": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 0,
+            "trackIds": []
+          }
+        }
+      },
+      {
+        "path": "/api/playlist/subscribe",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "followArtist",
+    "args": {
+      "id": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/artist/sub",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "subscribeShow",
+    "args": {
+      "id": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/djradio/sub",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "saveAlbum",
+    "args": {
+      "id": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/album/sub",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "savedAlbums",
+    "args": {},
+    "answer": {
+      "albums": [
+        {
+          "id": "1",
+          "name": "A",
+          "thread": "R_AL_3_1",
+          "url": "https://music.163.com/album?id=1"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/album/sublist",
+        "body": {
+          "data": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "shows",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_DR_14_1",
+        "url": "https://music.163.com/djradio?id=1",
+        "subscribed": true
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/djradio/get/subed",
+        "body": {
+          "djRadios": [
+            {
+              "id": 1,
+              "name": "A",
+              "subed": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "show",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "show": {
+        "id": "1",
+        "name": "A",
+        "thread": "A_DR_14_1",
+        "url": "https://music.163.com/djradio?id=1",
+        "episodeCount": 1
+      },
+      "episodes": [
+        {
+          "id": "3",
+          "source": "netease",
+          "name": "E",
+          "duration": 12,
+          "album": {
+            "id": "",
+            "name": "A"
+          },
+          "episodeId": "2",
+          "showId": "1",
+          "thread": "A_DJ_1_2",
+          "url": "https://music.163.com/program?id=2"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/djradio/v2/get",
+        "body": {
+          "data": {
+            "id": 1,
+            "name": "A",
+            "programCount": 1
+          }
+        }
+      },
+      {
+        "path": "/api/dj/program/byradio",
+        "body": {
+          "programs": [
+            {
+              "id": 2,
+              "name": "E",
+              "mainSong": {
+                "id": 3
+              },
+              "duration": 12
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "stations",
+    "args": {},
+    "answer": [
+      {
+        "id": "fm",
+        "name": "私人 FM"
+      }
+    ],
+    "me": "7",
+    "responses": []
+  },
+  {
+    "call": "stationNext",
+    "args": {
+      "id": "fm"
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "source": "netease",
+        "album": {
+          "id": "",
+          "name": ""
+        },
+        "duration": 0,
+        "thread": "R_SO_4_1",
+        "url": "https://music.163.com/song?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/radio/get",
+        "body": {
+          "data": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "comments",
+    "args": {
+      "trackId": "1"
+    },
+    "answer": {
+      "total": 1,
+      "comments": [
+        {
+          "id": "1",
+          "text": "C",
+          "author": "N",
+          "authorId": "7"
+        }
+      ],
+      "hot": [
+        {
+          "id": "1",
+          "text": "C",
+          "author": "N",
+          "authorId": "7"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/resource/comments/R_SO_4_1",
+        "body": {
+          "comments": [
+            {
+              "commentId": 1,
+              "content": "C",
+              "user": {
+                "userId": 7,
+                "nickname": "N"
+              }
+            }
+          ],
+          "hotComments": [
+            {
+              "commentId": 1,
+              "content": "C",
+              "user": {
+                "userId": 7,
+                "nickname": "N"
+              }
+            }
+          ],
+          "total": 1
+        }
+      }
+    ]
+  },
+  {
+    "call": "likeComment",
+    "args": {
+      "trackId": "1",
+      "commentId": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/comment/like",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "postComment",
+    "args": {
+      "trackId": "1",
+      "text": "C"
+    },
+    "answer": {
+      "id": "1",
+      "text": "C",
+      "author": "N",
+      "authorId": "7"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/resource/comments/add",
+        "body": {
+          "comment": {
+            "commentId": 1,
+            "content": "C",
+            "user": {
+              "userId": 7,
+              "nickname": "N"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "stream",
+    "args": {
+      "id": "1",
+      "quality": "lossless"
+    },
+    "answer": {
+      "url": "https://audio.example/a",
+      "type": "mp3",
+      "quality": "exhigh",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+        "Referer": "https://music.163.com/"
+      }
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/enhance/player/url/v1",
+        "body": {
+          "data": [
+            {
+              "type": "m4a",
+              "url": "https://audio.example/a"
+            }
+          ]
+        },
+        "params": {
+          "level": "lossless"
+        }
+      },
+      {
+        "path": "/api/song/enhance/player/url/v1",
+        "body": {
+          "data": [
+            {
+              "type": "mp3",
+              "url": "https://audio.example/a"
+            }
+          ]
+        },
+        "params": {
+          "level": "exhigh"
+        }
+      }
+    ]
+  },
+  {
+    "call": "lyrics",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "lrc": "[00:00.1]词",
+      "lines": [
+        {
+          "start": 100,
+          "end": 300,
+          "text": "词",
+          "words": [
+            {
+              "start": 100,
+              "end": 300,
+              "text": "词"
+            }
+          ],
+          "translation": "T"
+        }
+      ],
+      "translation": "[00:00.1]T",
+      "roman": "ci"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/lyric",
+        "body": {
+          "lrc": {
+            "lyric": "[00:00.1]词"
+          }
+        }
+      },
+      {
+        "path": "/api/song/lyric/v1",
+        "body": {
+          "yrc": {
+            "lyric": "[100,200](100,200,0)词"
+          },
+          "ytlrc": {
+            "lyric": "[00:00.1]T"
+          },
+          "yromlrc": {
+            "lyric": "ci"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "home",
+    "args": {},
+    "answer": {
+      "title": "For You",
+      "sections": [
+        {
+          "title": "Recommended Playlists",
+          "playlists": [
+            {
+              "id": "1",
+              "name": "A",
+              "thread": "A_PL_0_1",
+              "url": "https://music.163.com/playlist?id=1"
+            }
+          ]
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v3/discovery/recommend/songs",
+        "body": {}
+      },
+      {
+        "path": "/api/v1/discovery/recommend/resource",
+        "body": {}
+      },
+      {
+        "path": "/api/toplist/detail",
+        "body": {}
+      },
+      {
+        "path": "/api/personalized/playlist",
+        "body": {
+          "result": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "browse",
+    "args": {
+      "page": "recommended"
+    },
+    "answer": {
+      "title": "Recommended Playlists",
+      "sections": [
+        {
+          "playlists": [
+            {
+              "id": "1",
+              "name": "A",
+              "thread": "A_PL_0_1",
+              "url": "https://music.163.com/playlist?id=1"
+            }
+          ]
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/personalized/playlist",
+        "body": {
+          "result": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.membership.importCookie",
+    "args": {
+      "text": "fixture"
+    },
+    "answer": {
+      "id": "7",
+      "name": "N"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/nuser/account/get",
+        "body": {
+          "profile": {
+            "userId": 7,
+            "nickname": "N"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.membership.memberships",
+    "args": {},
+    "answer": [
+      {
+        "name": "黑胶SVIP",
+        "level": 4,
+        "expires": 70
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/music-vip-membership/client/vip/info",
+        "body": {
+          "data": {
+            "now": 50,
+            "redVipLevel": 4,
+            "redplus": {
+              "expireTime": 70
+            },
+            "associator": {
+              "expireTime": 90
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.daily",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "source": "netease",
+        "album": {
+          "id": "",
+          "name": ""
+        },
+        "duration": 0,
+        "thread": "R_SO_4_1",
+        "url": "https://music.163.com/song?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v3/discovery/recommend/songs",
+        "body": {
+          "data": {
+            "dailySongs": [
+              {
+                "id": 1,
+                "name": "A"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.dislike",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "id": "1",
+      "name": "A",
+      "source": "netease",
+      "album": {
+        "id": "",
+        "name": ""
+      },
+      "duration": 0,
+      "thread": "R_SO_4_1",
+      "url": "https://music.163.com/song?id=1"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v2/discovery/recommend/dislike",
+        "body": {
+          "data": {
+            "id": 1,
+            "name": "A"
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.historyDates",
+    "args": {},
+    "answer": {
+      "dates": ["2026-05-02", "2026-05-01"],
+      "note": "N"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/discovery/recommend/songs/history/recent",
+        "body": {
+          "data": {
+            "dates": ["2026-05-01", "2026-05-02"],
+            "description": "N"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.historyDaily",
+    "args": {
+      "date": "2026-05-01"
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "source": "netease",
+        "album": {
+          "id": "",
+          "name": ""
+        },
+        "duration": 0,
+        "thread": "R_SO_4_1",
+        "url": "https://music.163.com/song?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/discovery/recommend/songs/history/detail",
+        "body": {
+          "data": {
+            "songs": [
+              {
+                "id": 1,
+                "name": "A"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.styles",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "tags": [
+          {
+            "id": "2",
+            "name": "B",
+            "category": "1"
+          }
+        ]
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/homepage/daily/song/config/get",
+        "body": {
+          "data": {
+            "categorys": [
+              {
+                "categoryId": 1,
+                "categoryName": "A",
+                "tagVOList": [
+                  {
+                    "tagId": 2,
+                    "tagName": "B",
+                    "categoryId": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.styleDaily",
+    "args": {},
+    "answer": {
+      "picked": {
+        "id": "1",
+        "name": "A",
+        "tags": [
+          {
+            "id": "2",
+            "name": "B",
+            "category": "1"
+          }
+        ]
+      },
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/homepage/category/daily/song/list",
+        "body": {
+          "data": {
+            "tags": {
+              "categoryId": 1,
+              "categoryName": "A",
+              "tagVOList": [
+                {
+                  "tagId": 2,
+                  "tagName": "B",
+                  "categoryId": 1
+                }
+              ]
+            },
+            "dailySongs": [
+              {
+                "id": 1,
+                "name": "A"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.saveStyleTags",
+    "args": {
+      "category": "1",
+      "tags": ["2"]
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/homepage/daily/song/tag/save",
+        "body": {},
+        "params": {
+          "tags": "{\"categoryId\":1,\"tagIds\":[2]}"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.featured",
+    "args": {
+      "limit": 2
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_PL_0_1",
+        "url": "https://music.163.com/playlist?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/personalized/playlist",
+        "body": {
+          "result": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.recommended",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_PL_0_1",
+        "url": "https://music.163.com/playlist?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/discovery/recommend/resource",
+        "body": {
+          "recommend": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.charts",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_PL_0_1",
+        "url": "https://music.163.com/playlist?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/toplist/detail",
+        "body": {
+          "list": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.highQuality",
+    "args": {
+      "limit": 2
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_PL_0_1",
+        "url": "https://music.163.com/playlist?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/playlist/highquality/list",
+        "body": {
+          "playlists": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.category",
+    "args": {
+      "limit": 2,
+      "category": "A"
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_PL_0_1",
+        "url": "https://music.163.com/playlist?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/playlist/list",
+        "body": {
+          "playlists": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.discover.suggestions",
+    "args": {
+      "query": "A"
+    },
+    "answer": {
+      "order": ["tracks"],
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        }
+      ],
+      "artists": [
+        {
+          "id": "1",
+          "name": "A"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/search/suggest/web",
+        "body": {
+          "result": {
+            "songs": [
+              {
+                "id": 1,
+                "name": "A"
+              }
+            ],
+            "artists": [
+              {
+                "id": 1,
+                "name": "A"
+              }
+            ],
+            "order": ["songs"]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.radio.fm",
+    "args": {
+      "mode": "DEFAULT"
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "source": "netease",
+        "album": {
+          "id": "",
+          "name": ""
+        },
+        "duration": 0,
+        "thread": "R_SO_4_1",
+        "url": "https://music.163.com/song?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/radio/get",
+        "body": {
+          "data": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.radio.heartMode",
+    "args": {
+      "song": "1",
+      "start": "1",
+      "playlist": "2"
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "source": "netease",
+        "album": {
+          "id": "",
+          "name": ""
+        },
+        "duration": 0,
+        "thread": "R_SO_4_1",
+        "url": "https://music.163.com/song?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/playmode/intelligence/list",
+        "body": {
+          "data": [
+            {
+              "songInfo": {
+                "id": 1,
+                "name": "A"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.radio.trash",
+    "args": {
+      "id": "1"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/radio/trash/add",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.userPlaylists",
+    "args": {
+      "user": "7"
+    },
+    "answer": {
+      "made": [
+        {
+          "id": "1",
+          "name": "A",
+          "thread": "A_PL_0_1",
+          "url": "https://music.163.com/playlist?id=1"
+        }
+      ],
+      "saved": []
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/user/playlist",
+        "body": {
+          "playlist": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.summary",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "id": "1",
+      "name": "A",
+      "thread": "A_PL_0_1",
+      "url": "https://music.163.com/playlist?id=1"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 0,
+            "trackIds": []
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.moveTracks",
+    "args": {
+      "playlist": "1",
+      "ids": ["2"],
+      "before": "1"
+    },
+    "answer": ["2", "1"],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 2,
+            "trackIds": [
+              {
+                "id": 1
+              },
+              {
+                "id": 2
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/playlist/manipulate/tracks",
+        "body": {},
+        "params": {
+          "trackIds": "[2,1]",
+          "op": "update"
+        }
+      },
+      {
+        "path": "/api/v6/playlist/detail",
+        "body": {
+          "playlist": {
+            "id": 1,
+            "name": "A",
+            "trackCount": 2,
+            "trackIds": [
+              {
+                "id": 2
+              },
+              {
+                "id": 1
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.likedIds",
+    "args": {
+      "user": "7"
+    },
+    "answer": ["1"],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/like/get",
+        "body": {
+          "ids": [1]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.details",
+    "args": {
+      "ids": ["1"]
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "source": "netease",
+        "album": {
+          "id": "",
+          "name": ""
+        },
+        "duration": 0,
+        "thread": "R_SO_4_1",
+        "url": "https://music.163.com/song?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.artistSongs",
+    "args": {
+      "id": "1",
+      "offset": 0,
+      "limit": 2
+    },
+    "answer": {
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        }
+      ],
+      "total": 4,
+      "more": true
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/artist/songs",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ],
+          "total": 4
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.artistAlbums",
+    "args": {
+      "id": "1",
+      "offset": 0,
+      "limit": 2
+    },
+    "answer": {
+      "albums": [
+        {
+          "id": "1",
+          "name": "A",
+          "thread": "R_AL_3_1",
+          "url": "https://music.163.com/album?id=1"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/artist/albums/1",
+        "body": {
+          "hotAlbums": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.library.followedArtists",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "following": true
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/artist/sublist",
+        "body": {
+          "data": [
+            {
+              "id": 1,
+              "name": "A",
+              "followed": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.threads.comments",
+    "args": {
+      "thread": "R_SO_4_1",
+      "offset": 0,
+      "limit": 2
+    },
+    "answer": {
+      "total": 1,
+      "comments": [
+        {
+          "id": "1",
+          "text": "C",
+          "author": "N",
+          "authorId": "7"
+        }
+      ],
+      "hot": [
+        {
+          "id": "1",
+          "text": "C",
+          "author": "N",
+          "authorId": "7"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/resource/comments/R_SO_4_1",
+        "body": {
+          "comments": [
+            {
+              "commentId": 1,
+              "content": "C",
+              "user": {
+                "userId": 7,
+                "nickname": "N"
+              }
+            }
+          ],
+          "hotComments": [
+            {
+              "commentId": 1,
+              "content": "C",
+              "user": {
+                "userId": 7,
+                "nickname": "N"
+              }
+            }
+          ],
+          "total": 1
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.threads.like",
+    "args": {
+      "thread": "R_SO_4_1",
+      "id": "1",
+      "on": true
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/comment/like",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "cloudy.threads.post",
+    "args": {
+      "thread": "R_SO_4_1",
+      "text": "C"
+    },
+    "answer": {
+      "id": "1",
+      "text": "C",
+      "author": "N",
+      "authorId": "7"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/resource/comments/add",
+        "body": {
+          "comment": {
+            "commentId": 1,
+            "content": "C",
+            "user": {
+              "userId": 7,
+              "nickname": "N"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.threads.delete",
+    "args": {
+      "thread": "R_SO_4_1",
+      "id": "1"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/resource/comments/delete",
+        "body": {}
+      }
+    ]
+  },
+  {
+    "call": "cloudy.threads.counts",
+    "args": {
+      "thread": "R_AL_3_1"
+    },
+    "answer": {
+      "saved": 2,
+      "comments": 3,
+      "shares": 1
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/album/detail/dynamic",
+        "body": {
+          "subCount": 2,
+          "commentCount": 3,
+          "shareCount": 1
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.songInfo.choruses",
+    "args": {
+      "ids": ["1"]
+    },
+    "answer": {
+      "1": {
+        "start": 4,
+        "end": 8
+      }
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/chorus",
+        "body": {
+          "chorus": [
+            {
+              "id": 1,
+              "startTime": 4,
+              "endTime": 8
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.songInfo.tags",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "genres": ["电子"],
+      "moods": ["轻快"]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/play/about/block/page",
+        "body": {
+          "data": {
+            "blocks": [
+              {
+                "code": "SONG_PLAY_ABOUT_SONG_BASIC",
+                "creatives": [
+                  {
+                    "creativeType": "songTag",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "曲风"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": "电子"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "creativeType": "songBizTag",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "推荐标签"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": "轻快"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "creativeType": "lang",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "语种"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": "纯音乐"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "creativeType": "tempo",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "BPM"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": " 120 "
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.songInfo.wiki",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "album": {
+        "id": "1",
+        "name": "A"
+      },
+      "facts": [
+        {
+          "label": "曲风",
+          "values": ["电子"]
+        },
+        {
+          "label": "推荐标签",
+          "values": ["轻快"]
+        },
+        {
+          "label": "语种",
+          "values": ["纯音乐"]
+        },
+        {
+          "label": "BPM",
+          "values": ["120"]
+        }
+      ],
+      "features": {
+        "genres": ["电子"],
+        "moods": ["轻快"],
+        "languages": ["纯音乐"],
+        "instrumental": true,
+        "bpm": 120
+      }
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/play/about/block/page",
+        "body": {
+          "data": {
+            "blocks": [
+              {
+                "code": "SONG_PLAY_ABOUT_SONG_BASIC",
+                "creatives": [
+                  {
+                    "creativeType": "songTag",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "曲风"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": "电子"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "creativeType": "songBizTag",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "推荐标签"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": "轻快"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "creativeType": "lang",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "语种"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": "纯音乐"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "creativeType": "tempo",
+                    "uiElement": {
+                      "mainTitle": {
+                        "title": "BPM"
+                      }
+                    },
+                    "resources": [
+                      {
+                        "uiElement": {
+                          "mainTitle": {
+                            "title": " 120 "
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/link/page/parent/relation/construct/info",
+        "body": {
+          "data": {
+            "blocks": [
+              {
+                "bizCode": "songDetailNewSongWiki",
+                "rnData": {
+                  "albumId": 1,
+                  "albumName": "A"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.songInfo.redCount",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "count": 12,
+      "description": "A"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/red/count",
+        "body": {
+          "data": {
+            "count": 12,
+            "countDesc": "A"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.songInfo.artistIntro",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "brief": "A",
+      "sections": [
+        {
+          "title": "X",
+          "text": "Y"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/artist/introduction",
+        "body": {
+          "briefDesc": " A ",
+          "introduction": [
+            {
+              "ti": "X",
+              "txt": "Y"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.podcasts.recommended",
+    "args": {},
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_DR_14_1",
+        "url": "https://music.163.com/djradio?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/djradio/recommend/v1",
+        "body": {
+          "djRadios": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.podcasts.hot",
+    "args": {
+      "offset": 0,
+      "limit": 2
+    },
+    "answer": {
+      "shows": [
+        {
+          "id": "1",
+          "name": "A",
+          "thread": "A_DR_14_1",
+          "url": "https://music.163.com/djradio?id=1"
+        }
+      ],
+      "more": true
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/djradio/hot/v1",
+        "body": {
+          "djRadios": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ],
+          "hasMore": true
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.podcasts.created",
+    "args": {
+      "user": "7"
+    },
+    "answer": [
+      {
+        "id": "1",
+        "name": "A",
+        "thread": "A_DR_14_1",
+        "url": "https://music.163.com/djradio?id=1"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/djradio/get/byuser",
+        "body": {
+          "djRadios": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.podcasts.liked",
+    "args": {
+      "episodes": ["1"]
+    },
+    "answer": {
+      "1": false
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/resource/commentInfo/list",
+        "body": {
+          "data": [
+            {
+              "resourceId": 1,
+              "liked": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.podcasts.episodes",
+    "args": {
+      "show": "1",
+      "offset": 0,
+      "limit": 2
+    },
+    "answer": {
+      "tracks": [
+        {
+          "id": "3",
+          "source": "netease",
+          "name": "E",
+          "duration": 12,
+          "album": {
+            "id": "",
+            "name": "A"
+          },
+          "episodeId": "2",
+          "showId": "1",
+          "thread": "A_DJ_1_2",
+          "url": "https://music.163.com/program?id=2"
+        }
+      ],
+      "total": 1
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/djradio/v2/get",
+        "body": {
+          "data": {
+            "id": 1,
+            "name": "A",
+            "programCount": 1
+          }
+        }
+      },
+      {
+        "path": "/api/dj/program/byradio",
+        "body": {
+          "programs": [
+            {
+              "id": 2,
+              "name": "E",
+              "mainSong": {
+                "id": 3
+              },
+              "duration": 12
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.social.user",
+    "args": {
+      "id": "7"
+    },
+    "answer": {
+      "id": "7",
+      "name": "N"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/user/detail/7",
+        "body": {
+          "profile": {
+            "userId": 7,
+            "nickname": "N"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.social.events",
+    "args": {
+      "user": "7",
+      "limit": 2,
+      "before": 0
+    },
+    "answer": {
+      "events": [
+        {
+          "id": "1",
+          "time": 100,
+          "user": {
+            "id": "7",
+            "name": "N"
+          },
+          "text": "Hi",
+          "track": {
+            "id": "1",
+            "name": "A",
+            "source": "netease",
+            "album": {
+              "id": "",
+              "name": ""
+            },
+            "duration": 0,
+            "thread": "R_SO_4_1",
+            "url": "https://music.163.com/song?id=1"
+          }
+        }
+      ],
+      "last": 20
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/event/get/7",
+        "body": {
+          "events": [
+            {
+              "id": 1,
+              "eventTime": 100,
+              "user": {
+                "userId": 7,
+                "nickname": "N"
+              },
+              "json": "{\"msg\":\"Hi\",\"song\":{\"id\":1,\"name\":\"A\"}}"
+            }
+          ],
+          "lasttime": 20
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.social.ranking",
+    "args": {
+      "user": "7"
+    },
+    "answer": [
+      {
+        "track": {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        },
+        "plays": 3,
+        "score": 4
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/play/record",
+        "body": {
+          "allData": [
+            {
+              "song": {
+                "id": 1,
+                "name": "A"
+              },
+              "playCount": 3,
+              "score": 4
+            }
+          ]
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.social.listenTotal",
+    "args": {
+      "user": "7"
+    },
+    "answer": {
+      "songs": 1,
+      "days": 2
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/user/detail/7",
+        "body": {
+          "listenSongs": 1,
+          "createDays": 2
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.social.plays",
+    "args": {
+      "limit": 2
+    },
+    "answer": [
+      {
+        "track": {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        },
+        "at": 42,
+        "device": "pc"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/play-record/song/list",
+        "body": {
+          "data": {
+            "list": [
+              {
+                "data": {
+                  "id": 1,
+                  "name": "A"
+                },
+                "playTime": 42,
+                "multiTerminalInfo": {
+                  "os": "pc"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "/api/v3/song/detail",
+        "body": {
+          "songs": [
+            {
+              "id": 1,
+              "name": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.cloud.list",
+    "args": {},
+    "answer": {
+      "used": 4,
+      "max": 50,
+      "tracks": [
+        {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1",
+          "badges": ["cloud"],
+          "extra": {
+            "privilege": {
+              "id": "1",
+              "st": 0,
+              "pl": 320000,
+              "cs": true
+            }
+          }
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/v1/cloud/get",
+        "body": {
+          "size": "4",
+          "maxSize": "50",
+          "data": [
+            {
+              "songId": 1,
+              "fileName": "A"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.cloud.delete",
+    "args": {
+      "ids": ["1", "2"]
+    },
+    "answer": ["1"],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/cloud/del",
+        "body": {
+          "succIds": [1],
+          "failIds": [2]
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.cloud.lyrics",
+    "args": {
+      "id": "1"
+    },
+    "answer": {
+      "lrc": "[00:00.1]词",
+      "lines": [
+        {
+          "start": 100,
+          "end": 300,
+          "text": "词",
+          "words": [
+            {
+              "start": 100,
+              "end": 300,
+              "text": "词"
+            }
+          ]
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/cloud/lyric/get",
+        "body": {
+          "lrc": "[00:00.1]词",
+          "krc": "[100,200]<0,200,0>词"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.scrobble.start",
+    "args": {
+      "play": {
+        "track": {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        },
+        "duration": 180000,
+        "quality": "higher"
+      }
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/clientlog/encrypt/upload",
+        "body": "$accepted"
+      }
+    ]
+  },
+  {
+    "call": "cloudy.scrobble.end",
+    "args": {
+      "play": {
+        "track": {
+          "id": "1",
+          "name": "A",
+          "source": "netease",
+          "album": {
+            "id": "",
+            "name": ""
+          },
+          "duration": 0,
+          "thread": "R_SO_4_1",
+          "url": "https://music.163.com/song?id=1"
+        },
+        "duration": 180000,
+        "quality": "higher"
+      },
+      "seconds": 32,
+      "ended": false
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/clientlog/encrypt/upload",
+        "body": "$accepted"
+      }
+    ]
+  },
+  {
+    "call": "cloudy.listening.weekMinutes",
+    "args": {
+      "start": 1796486400000,
+      "current": true
+    },
+    "answer": {
+      "days": [0, 33, 0, 0, 0, 0, 0],
+      "ok": true
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/content/activity/listen/data/realtime/report",
+        "body": {
+          "data": {
+            "startTime": 1796486400000,
+            "listenTimeDistributionBlock": {
+              "durationDetails": [
+                {
+                  "period": "2026-12-07",
+                  "duration": 33
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.listening.listens",
+    "args": {
+      "cursor": "",
+      "size": 2
+    },
+    "answer": {
+      "listens": [
+        {
+          "track": {
+            "id": "1",
+            "name": "A",
+            "source": "netease",
+            "album": {
+              "id": "",
+              "name": ""
+            },
+            "duration": 0,
+            "thread": "R_SO_4_1",
+            "url": "https://music.163.com/song?id=1"
+          },
+          "at": 42000,
+          "effective": true
+        }
+      ],
+      "next": "9007199254740993"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/realtime/song/play/record/history/list",
+        "body": {
+          "data": {
+            "records": [
+              {
+                "songData": {
+                  "id": 1,
+                  "name": "A"
+                },
+                "playTime": 42,
+                "effective": true
+              }
+            ],
+            "page": {
+              "more": true,
+              "cursor": "9007199254740993"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.download.stream",
+    "args": {
+      "id": "1",
+      "quality": "exhigh"
+    },
+    "answer": {
+      "url": "https://audio.example/a",
+      "type": "mp3",
+      "quality": "exhigh",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+        "Referer": "https://music.163.com/"
+      }
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/song/enhance/player/url/v1",
+        "body": {
+          "data": [
+            {
+              "type": "mp3",
+              "url": "https://audio.example/a"
+            }
+          ]
+        },
+        "params": {
+          "level": "exhigh"
+        }
+      }
+    ]
+  }
+]
