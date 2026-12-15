@@ -282,7 +282,7 @@ test("new stream formats still reject previews, unsafe URLs and unsupported type
     for (const item of [
       { url: `https://audio.example/a.${type}`, freeTrialInfo: { start: 0, end: 30 } },
       { url: "file:///tmp/audio" },
-      { url: "" },
+      { url: "", code: -110 },
     ]) {
       const h = await harness(() => ({ data: [{ id: 1, type, ...item }] }));
       await assert.rejects(h.plugin.stream({ id: "1" }), { code: "unavailable" });
@@ -291,7 +291,15 @@ test("new stream formats still reject previews, unsafe URLs and unsupported type
   const h = await harness(() => ({
     data: [{ id: 1, url: "https://audio.example/a.ogg", type: "ogg" }],
   }));
-  await assert.rejects(h.plugin.stream({ id: "1" }), { code: "unsupported" });
+  await assert.rejects(h.plugin.stream({ id: "1" }), { code: "format", message: "ogg" });
+});
+
+// No address and no reason: the host asks again a few times, then goes on.
+test("a song answered without an address or a reason has no stream", async () => {
+  for (const code of [0, 200, undefined]) {
+    const h = await harness(() => ({ data: [{ id: 1, url: "", code }] }));
+    await assert.rejects(h.plugin.stream({ id: "1" }), { code: "noStream" });
+  }
 });
 
 // -460 is NetEase refusing the request itself, not the song: the next one may do.

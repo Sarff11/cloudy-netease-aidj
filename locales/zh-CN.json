@@ -100,7 +100,7 @@
   "NetEase request failed (HTTP {status})": "网易云网络请求失败（HTTP {status}）",
   "Welcome back, {name}": "欢迎回来，{name}",
   "Replying to: {quote}": "回复：{quote}",
-  "Unsupported audio format: {type}": "不支持的音频格式：{type}",
+  "This song has no copyright": "这首歌暂无版权",
   "Following {following} · Followers {followers}": "{following} 关注 · {followers} 粉丝",
   "{name} · {likes} likes": "{name} · {likes} 赞",
   "Recommended": "推荐"

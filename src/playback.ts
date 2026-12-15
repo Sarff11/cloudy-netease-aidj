@@ -248,13 +248,21 @@ async function address(audio: string, level: string) {
     } catch (e) {
       throw refusal ?? e;
     }
-  if (!item?.url?.trim() || item.freeTrialInfo != null) throw fail("unavailable", "not available");
+  // A preview of a VIP song is no song. Without an address the song's own
+  // code says why: 404, no rights to it; 0 or 200, no reason, so worth
+  // asking again; anything else, the account may not play it.
+  if (item?.freeTrialInfo != null) throw fail("unavailable", "");
+  if (!item?.url?.trim()) {
+    if (item?.code === 404) throw fail("unavailable", tr("This song has no copyright"));
+    if ([0, 200].includes(item?.code || 0)) throw fail("noStream", "");
+    throw fail("unavailable", "");
+  }
   const type = item.type?.trim().toLowerCase() || params.encodeType;
   if (
     !["mp3", "flac", "wav"].includes(type) &&
     (lossless(level) || !["m4a", "aac", "wma"].includes(type))
   )
-    throw fail("unsupported", tr("Unsupported audio format: {type}", { type }));
+    throw fail("format", type);
   const url = new URL(item.url);
   if (!/^https?:$/.test(url.protocol)) throw fail("unavailable", "not available");
   return {
@@ -274,7 +282,7 @@ export async function stream({ id, quality = "standard" }: ByID & { quality?: st
   try {
     return await address(audio, level);
   } catch (e) {
-    if (lossless(level) && e instanceof Error && "code" in e && e.code === "unsupported")
+    if (lossless(level) && e instanceof Error && "code" in e && e.code === "format")
       return address(audio, "exhigh").catch(() => {
         throw e;
       });
