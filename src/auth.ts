@@ -75,7 +75,7 @@ export async function login() {
     while (Date.now() - started < 240000) {
       await new Promise<void>((resolve) => setTimeout(resolve, 2000));
       active();
-      const result = await eapi<{nickname?:string;avatarUrl?:string}>(
+      const result = await eapi<{ nickname?: string; avatarUrl?: string }>(
         "/api/login/qrcode/client/login",
         { key, type: 3 },
         [800, 801, 802, 803],
@@ -83,7 +83,12 @@ export async function login() {
       active();
       if (result.code === 800) throw new Error(tr("The QR code expired. Please sign in again."));
       if (result.code === 802)
-        host.signInPrompt({name:result.nickname,avatar:result.avatarUrl, qr, text: tr("Code scanned. Confirm sign-in on your phone.") });
+        host.signInPrompt({
+          name: result.nickname,
+          avatar: result.avatarUrl,
+          qr,
+          text: tr("Code scanned. Confirm sign-in on your phone."),
+        });
       if (result.code === 803) {
         confirmed = true;
         break;

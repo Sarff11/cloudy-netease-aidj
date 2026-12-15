@@ -153,14 +153,21 @@ export async function eapi<T = object>(path: string, data: Params = {}, allowed 
 
 // Tokenize strings as a unit so digits inside escaped lyrics or embedded JSON are untouched.
 // Remember the containing key for arrays of bare IDs as well.
-export function parseResponse(text:string):unknown {
-const keys:string[]=[];let key="";
-return JSON.parse(text.replace(/"(?:\\.|[^"\\])*"\s*:?|[{}\[\],]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g,token=>{
-if(token.startsWith('"')){if(token.endsWith(":"))key=JSON.parse(token.slice(0,-1));}
-else if(token==="["||token==="{"){keys.push(token==="["?key:"");key=keys[keys.length-1]}
-else if(token==="]"||token==="}")keys.pop()
-else if(token===",")key=keys[keys.length-1]||""
-else if(/^-?\d+$/.test(token)&&(/ids?$/i.test(key)||token.length>=16))return '"'+token+'"'
-return token
-}))
+export function parseResponse(text: string): unknown {
+  const keys: string[] = [];
+  let key = "";
+  return JSON.parse(
+    text.replace(/"(?:\\.|[^"\\])*"\s*:?|[{}\[\],]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (token) => {
+      if (token.startsWith('"')) {
+        if (token.endsWith(":")) key = JSON.parse(token.slice(0, -1));
+      } else if (token === "[" || token === "{") {
+        keys.push(token === "[" ? key : "");
+        key = keys[keys.length - 1];
+      } else if (token === "]" || token === "}") keys.pop();
+      else if (token === ",") key = keys[keys.length - 1] || "";
+      else if (/^-?\d+$/.test(token) && (/ids?$/i.test(key) || token.length >= 16))
+        return '"' + token + '"';
+      return token;
+    }),
+  );
 }

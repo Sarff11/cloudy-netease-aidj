@@ -17,6 +17,7 @@ export interface ServiceUser {
   signature?: string;
 }
 export interface ServiceArtist {
+  accountId?: ID;
   id?: ID;
   name?: string;
   img1v1Url?: string;
@@ -29,6 +30,10 @@ export interface ServiceArtist {
   briefDesc?: string;
 }
 export interface ServiceAlbum {
+  mark?: number;
+  size?: number;
+  description?: string;
+  subTime?: number;
   id?: ID;
   name?: string;
   picUrl?: string;
@@ -39,11 +44,18 @@ export interface ServiceAlbum {
   subscribed?: boolean;
 }
 export interface Privilege {
+  cs?: boolean;
   id?: ID;
   st: number;
   pl: number;
 }
 export interface ServiceSong {
+  mark?: number;
+  no?: number | string;
+  cd?: number | string;
+  alia?: string[];
+  reason?: string;
+  originSongSimpleData?: { songId: ID };
   id: ID;
   name?: string;
   ar?: ServiceArtist[];
@@ -56,6 +68,11 @@ export interface ServiceSong {
   privilege?: Privilege;
 }
 export interface ServicePlaylist {
+  playCount?: number;
+  commentCount?: number;
+  shareCount?: number;
+  subscribedCount?: number;
+  updateFrequency?: string;
   id: ID;
   name?: string;
   coverImgUrl?: string;
@@ -74,6 +91,13 @@ export interface ServiceChart extends Omit<ServicePlaylist, "tracks"> {
   tracks?: { first: string; second: string }[];
 }
 export interface ServiceShow {
+  category?: string;
+  subCount?: number;
+  playCount?: number;
+  commentCount?: number;
+  shareCount?: number;
+  rcmdtext?: string;
+  lastProgramName?: string;
   id: ID;
   name: string;
   picUrl?: string;
@@ -93,6 +117,7 @@ export interface ServiceProgram {
   createTime?: number;
 }
 export interface ServiceComment {
+  ipLocation?: { location?: string };
   commentId: ID;
   user?: ServiceUser;
   content: string;
@@ -102,12 +127,15 @@ export interface ServiceComment {
   beReplied?: { user?: ServiceUser; content?: string }[];
 }
 export interface ServiceLyrics {
+  romalrc?: { lyric?: string };
+  yromlrc?: { lyric?: string };
   lrc?: { lyric?: string };
   tlyric?: { lyric?: string };
   yrc?: { lyric?: string };
   ytlrc?: { lyric?: string };
 }
 export interface ServiceStream {
+  code?: number;
   id: ID;
   url?: string;
   type?: string;
@@ -119,6 +147,8 @@ export interface ServiceStream {
   freeTrialInfo?: unknown;
 }
 export interface SearchData {
+  userprofiles?: ServiceUser[];
+  userprofileCount?: number;
   songs?: ServiceSong[];
   songCount?: number;
   albums?: ServiceAlbum[];

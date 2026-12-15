@@ -17,4 +17,4 @@ export const PAGE = 50;
 
 export const ARTIST_PAGE = 100;
 
-export const LEVELS = ["standard", "higher", "exhigh", "lossless", "hires","jymaster"];
+export const LEVELS = ["standard", "higher", "exhigh", "lossless", "hires", "jymaster"];

@@ -4,6 +4,7 @@
 import { SITE } from "./constants.js";
 import type {
   ServiceAlbum,
+  ServiceUser,
   ServiceArtist,
   ServiceComment,
   ServicePlaylist,
@@ -12,42 +13,111 @@ import type {
   ServiceSong,
 } from "./service-types.js";
 import { accountNow } from "./session.js";
-import type { Album, Artist, Playlist, Show, Track } from "./types.js";
-import { date, id, picture, route, tr } from "./utils.js";
 
-export function toArtist(a: ServiceArtist = {}): Artist {
+import { date, id, picture, route } from "./utils.js";
+
+function position(v?: string | number) {
+  const s = String(v).split("/")[0].trim();
+  return /^\d+$/.test(s) ? Number(s) : 0;
+}
+const sid = (v?: string | number) => (v && v !== "0" ? String(v) : "");
+export function userInfo(u: ServiceUser) {
+  return {
+    id: sid(u.userId),
+    name: u.nickname || "",
+    imageUrl: u.avatarUrl,
+    signature: u.signature,
+    followers: u.followeds,
+    follows: u.follows,
+  };
+}
+export function basic(a: ServiceArtist = {}) {
+  return { id: sid(a.id), name: a.name || "" };
+}
+function record(a: ServiceAlbum = {}) {
+  const key = sid(a.id);
+  return {
+    ...basic(a),
+    imageUrl: picture(a.picUrl),
+    explicit: !!((a.mark || 0) & 1048576),
+    thread: key ? "R_AL_3_" + key : undefined,
+  };
+}
+export function toArtist(a: ServiceArtist = {}) {
   return {
     id: a.id ? String(a.id) : "",
     name: a.name || "",
     imageUrl: picture(a.img1v1Url || a.picUrl),
     following: !!a.followed,
+    wideUrl: a.picUrl,
+    alias: a.alias,
+    trans: a.trans,
+    brief: a.briefDesc,
+    trackCount: a.musicSize,
+    albumCount: a.albumSize,
+    userId: sid(a.accountId),
   };
 }
 
-export function toAlbum(a: ServiceAlbum = {}): Album {
+export function toAlbum(a: ServiceAlbum = {}) {
   return {
-    id: a.id ? String(a.id) : "",
-    name: a.name || "",
-    imageUrl: picture(a.picUrl),
-    artists: (a.artists || (a.artist ? [a.artist] : [])).map(toArtist),
+    artists: (a.artists || (a.artist ? [a.artist] : [])).map(basic),
     released: date(a.publishTime),
-    saved: !!(a.isSub || a.subscribed),
+    ...record(a),
+    releasedAt: a.publishTime,
+    trackCount: a.size,
+    description: a.description,
+    savedAt: a.subTime,
+    saved: !!a.subTime,
+    url: sid(a.id) ? SITE + "/album?id=" + a.id : undefined,
   };
 }
 
-export function toTrack(t: ServiceSong, privilege = t.privilege): Track {
+export function toTrack(t: ServiceSong, privilege = t.privilege) {
+  const p = privilege
+    ? {
+        id: String(privilege.id ?? 0),
+        st: privilege.st || 0,
+        pl: privilege.pl || 0,
+        cs: !!privilege.cs,
+      }
+    : undefined;
+  const paid = t.fee === 1 || t.fee === 4,
+    unavailable = p ? !p.cs && (p.st < 0 || p.pl <= 0) : paid;
+  const badges = paid ? [t.fee === 1 ? "vip" : "paid"] : [];
+  if (p?.cs) badges.push("cloud");
+  else if (unavailable && paid && (!p || p.st >= 0)) badges.push("preview");
+  const a = t.al || t.album,
+    origin = sid(t.originSongSimpleData?.songId);
+  const extra = {
+    fee: t.fee || undefined,
+    mark: t.mark || undefined,
+    albumMark: a?.mark || undefined,
+    privilege: p,
+  };
+
   return {
     id: String(t.id),
     name: t.name || "",
-    artists: (t.ar || t.artists || []).map(toArtist),
-    album: toAlbum(t.al || t.album),
+    artists: (t.ar || t.artists || []).map(basic),
+    album: record(a),
     duration: t.dt ?? t.duration ?? 0,
     url: `${SITE}/song?id=${t.id}`,
-    unavailable: privilege ? privilege.st < 0 || privilege.pl <= 0 : t.fee === 1 || t.fee === 4,
+    source: "netease",
+    thread: "R_SO_4_" + t.id,
+    explicit: !!((t.mark || 0) & 1048576),
+    unavailable,
+    badges,
+    no: position(t.no),
+    disc: position(t.cd),
+    aliases: t.alia,
+    reason: t.reason,
+    coverOf: origin ? { source: "netease", id: origin } : undefined,
+    extra: Object.values(extra).some(Boolean) ? extra : undefined,
   };
 }
 
-export function toPlaylist(p: Omit<ServicePlaylist, "tracks">): Playlist {
+export function toPlaylist(p: Omit<ServicePlaylist, "tracks">) {
   return {
     id: String(p.id),
     name: p.name || "",
@@ -58,10 +128,24 @@ export function toPlaylist(p: Omit<ServicePlaylist, "tracks">): Playlist {
     mine: !!accountNow() && String(p.creator?.userId) === accountNow()!.id,
     fixed: p.specialType === 5,
     saved: !!p.subscribed,
+    ownerId: sid(p.creator?.userId),
+    private: p.privacy === 10,
+    playCount: p.playCount,
+    savedCount: p.subscribedCount,
+    commentCount: p.commentCount,
+    shareCount: p.shareCount,
+    updates: p.updateFrequency,
+    thread: "A_PL_0_" + p.id,
+    url: SITE + "/playlist?id=" + p.id,
+    trackIds: p.trackIds?.map((t) => sid(t.id)),
+    extra:
+      p.specialType || p.picUrl
+        ? { specialType: p.specialType || undefined, picUrl: p.picUrl || undefined }
+        : undefined,
   };
 }
 
-export function toShow(s: ServiceShow): Show {
+export function toShow(s: ServiceShow) {
   let publisherPage = "";
   try {
     publisherPage = route("user", { id: id(s.dj?.userId) });
@@ -77,16 +161,30 @@ export function toShow(s: ServiceShow): Show {
     publisherPage,
     episodeCount: s.programCount || 0,
     subscribed: !!s.subed,
+    publisherId: sid(s.dj?.userId),
+    category: s.category,
+    subscribers: s.subCount,
+    playCount: s.playCount,
+    commentCount: s.commentCount,
+    shareCount: s.shareCount,
+    note: s.rcmdtext,
+    lastEpisode: s.lastProgramName,
+    thread: "A_DR_14_" + s.id,
+    url: SITE + "/djradio?id=" + s.id,
   };
 }
 
-export function toEpisode(p: ServiceProgram, show: ServiceShow): Track {
+export function toEpisode(p: ServiceProgram, show: ServiceShow) {
   return {
-    id: `program:${id(p.id)}:${id(p.mainSong.id)}`,
+    id: id(p.mainSong.id),
+    source: "netease",
+    episodeId: id(p.id),
+    thread: "A_DJ_1_" + p.id,
+    publishedAt: p.createTime,
     name: p.name,
     artists: show.dj?.nickname ? [{ id: "", name: show.dj.nickname }] : [],
-    album: { id: `show:${show.id}`, name: show.name, imageUrl: picture(p.coverUrl || show.picUrl) },
-    duration: p.duration || p.mainSong.duration || 0,
+    album: { id: "", name: show.name, imageUrl: picture(p.coverUrl || show.picUrl) },
+    duration: p.duration || 0,
     showId: String(show.id),
     description: p.description || "",
     published: date(p.createTime),
@@ -103,14 +201,14 @@ export function trackIdentity(value: unknown) {
 }
 
 export function toComment(c: ServiceComment) {
-  const quote = (c.beReplied || [])
-    .map((r) => `${r.user?.nickname || ""}: ${r.content || ""}`)
-    .join("\n");
   return {
     id: String(c.commentId),
     author: c.user?.nickname || "",
     avatarUrl: picture(c.user?.avatarUrl),
-    text: c.content + (quote ? "\n\n" + tr("Replying to: {quote}", { quote }) : ""),
+    text: c.content,
+    authorId: sid(c.user?.userId),
+    location: c.ipLocation?.location,
+    replied: c.beReplied?.map((r) => ({ author: r.user?.nickname || "", text: r.content || "" })),
     time: c.time || 0,
     likes: c.likedCount || 0,
     liked: !!c.liked,

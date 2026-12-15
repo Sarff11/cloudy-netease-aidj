@@ -25,12 +25,16 @@ export async function shows() {
   }
 }
 
-export async function show({ id: sid, offset = 0 }: ByID & PageOptions) {
+export async function show({
+  id: sid,
+  offset = 0,
+  limit = PAGE,
+}: ByID & PageOptions & { limit?: number }) {
   const [detail, programs] = await Promise.all([
     web<{ data?: ServiceShow }>("/api/djradio/v2/get", { id: id(sid) }),
     web<{ programs?: ServiceProgram[]; more?: boolean }>("/api/dj/program/byradio", {
       radioId: id(sid),
-      limit: PAGE,
+      limit,
       offset: offsetOf(offset),
       asc: false,
     }),

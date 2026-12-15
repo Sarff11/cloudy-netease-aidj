@@ -53,7 +53,12 @@ export function transient(error: unknown) {
 
 export function id(value: unknown) {
   const text = String(value);
-  if (!/^[1-9]\d*$/.test(text) || (typeof value==="number"&&!Number.isSafeInteger(value)) || text.length>19 || (text.length===19 && text>"9223372036854775807")) {
+  if (
+    !/^[1-9]\d*$/.test(text) ||
+    (typeof value === "number" && !Number.isSafeInteger(value)) ||
+    text.length > 19 ||
+    (text.length === 19 && text > "9223372036854775807")
+  ) {
     throw fail("unavailable", tr("Invalid NetEase ID"));
   }
   return text;
@@ -86,7 +91,9 @@ export function picture(value = "") {
 }
 
 export function date(value?: number) {
-  return value !== undefined && value > 0 ? new Date(value+28800000).toISOString().slice(0, 10) : "";
+  return value !== undefined && value > 0
+    ? new Date(value + 28800000).toISOString().slice(0, 10)
+    : "";
 }
 
 export function route(page: string, params: Params = {}) {

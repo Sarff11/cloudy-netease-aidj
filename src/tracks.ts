@@ -15,7 +15,7 @@ export async function details(ids: ID[]) {
     const batch = ids.slice(i, i + 400).map(id);
     const result = await eapi<{ songs?: ServiceSong[]; privileges?: Privilege[] }>(
       "/api/v3/song/detail",
-      { c: '['+batch.map(n=>'{"id":'+n+'}').join(',')+']' },
+      { c: "[" + batch.map((n) => '{"id":' + n + "}").join(",") + "]" },
     );
     if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
     const privileges = new Map((result.privileges || []).map((p) => [String(p.id), p]));
@@ -30,7 +30,11 @@ export async function details(ids: ID[]) {
 export async function hydrate(songs: ServiceSong[]) {
   if (!songs?.length) return [];
   // Keep unavailable entries visible, but prefer the eapi's account-aware privileges.
-  const tracks = await details(songs.map((t) => t.id));
+  const generation = session.epoch;
+  const tracks = await details(songs.map((t) => t.id)).catch((e) => {
+    if (generation !== session.epoch) throw e;
+    return [];
+  });
   const byID = new Map(tracks.map((t) => [t.id, t]));
-  return songs.map((t) => byID.get(String(t.id)) || toTrack(t));
+  return songs.map((t) => toTrack(t, byID.get(String(t.id))?.extra?.privilege));
 }

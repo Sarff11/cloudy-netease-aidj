@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Kaede Akino
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { eapi, web } from "./api.js";
+import { web } from "./api.js";
 import { ARTIST_PAGE, PAGE } from "./constants.js";
 import { toAlbum, toArtist, toTrack } from "./models.js";
 import { show } from "./podcasts.js";
@@ -92,7 +92,12 @@ export function artistBrowseHeader(a: ServiceArtist) {
 export async function artist({ id: value }: ByID) {
   const aid = id(value),
     generation = session.epoch;
-  const [result, albums] = await Promise.all([artistDetail(aid), allArtistAlbums(aid)]);
+  const [result, albums] = await Promise.all([
+    artistDetail(aid),
+    artistAlbums(aid, 0, 30)
+      .then((r) => r.albums)
+      .catch(() => []),
+  ]);
   if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
   const songs = result.hotSongs || [];
   let tracks;
@@ -119,20 +124,22 @@ export async function followArtist({ id: aid, on }: Toggle) {
 
 export async function saveAlbum({ id: aid, on }: Toggle) {
   requireAccount();
-  await eapi(`/api/album/${on ? "sub" : "unsub"}`, { id: id(aid) });
+  await web(`/api/album/${on ? "sub" : "unsub"}`, { id: id(aid) }, "POST");
 }
 
 export async function savedAlbums({ offset = 0 } = {}) {
   requireAccount();
-  const result = await web<{ data?: ServiceAlbum[]; hasMore?: boolean }>("/api/album/sublist", {
-    limit: PAGE,
-    offset: offsetOf(offset),
-    total: true,
-  });
-  return {
-    albums: (result.data || []).map((a) => ({ ...toAlbum(a), saved: true })),
-    more: !!result.hasMore,
-  };
+  const albums: ReturnType<typeof toAlbum>[] = [];
+  if (offsetOf(offset)) return { albums, more: false };
+  for (let at = 0; ; at += 100) {
+    const r = await web<{ data?: ServiceAlbum[]; hasMore?: boolean }>("/api/album/sublist", {
+      limit: 100,
+      offset: at,
+      total: true,
+    });
+    albums.push(...(r.data || []).map(toAlbum));
+    if (!r.hasMore || !r.data?.length) return { albums, more: false };
+  }
 }
 
 export async function followedArtists(offset = 0) {

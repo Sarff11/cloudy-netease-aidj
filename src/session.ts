@@ -23,10 +23,18 @@ export const session: {
 export const load = <K extends keyof StorageSchema>(
   key: K,
   fallback: StorageSchema[K],
-): StorageSchema[K] => {if(key==="cookies" && host.secrets) return JSON.parse(host.secrets.get(key)||"{}") as StorageSchema[K];return (host.storage.get(key) as StorageSchema[K] | undefined) ?? fallback;}
+): StorageSchema[K] => {
+  if (key === "cookies" && host.secrets)
+    return JSON.parse(host.secrets.get(key) || "{}") as StorageSchema[K];
+  return (host.storage.get(key) as StorageSchema[K] | undefined) ?? fallback;
+};
 
-export const save = <K extends keyof StorageSchema>(key: K, value: StorageSchema[K]) =>
-  {if(key==="cookies"&&host.secrets){host.secrets.set(key,JSON.stringify(value));host.storage.remove(key)}else host.storage.set(key,value)}
+export const save = <K extends keyof StorageSchema>(key: K, value: StorageSchema[K]) => {
+  if (key === "cookies" && host.secrets) {
+    host.secrets.set(key, JSON.stringify(value));
+    host.storage.remove(key);
+  } else host.storage.set(key, value);
+};
 
 export function accountNow() {
   return load("account", null);
@@ -40,7 +48,8 @@ export function requireAccount() {
 }
 
 export function resetSession() {
-  session.epoch++;host.secrets?.remove("cookies");
+  session.epoch++;
+  host.secrets?.remove("cookies");
   session.likesRevision++;
   session.likedCache = null;
   session.likedPending = null;

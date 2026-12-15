@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { eapi, web } from "./api.js";
-import { PAGE } from "./constants.js";
+
 import { toComment, trackIdentity } from "./models.js";
 import type { ServiceComment } from "./service-types.js";
 import { requireAccount } from "./session.js";
@@ -16,12 +16,13 @@ export async function comments({ trackId, offset = 0 }: CommentTarget & PageOpti
     total?: number;
     more?: boolean;
   }>(`/api/v1/resource/comments/${trackIdentity(trackId).thread}`, {
-    limit: PAGE,
+    limit: 20,
     offset: offsetOf(offset),
   });
   // Only latest comments count toward the host's numeric pagination offset.
   // Hot comments have their own browse page so they cannot skip later comments.
   return {
+    hot: offset ? undefined : result.hotComments?.map(toComment),
     comments: (result.comments || []).map(toComment),
     total: result.total || 0,
     more: !!result.more,

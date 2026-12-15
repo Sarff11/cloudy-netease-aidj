@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { eapi, web, weapi } from "./api.js";
-import { PAGE } from "./constants.js";
+
 import { toPlaylist, toTrack, trackIdentity } from "./models.js";
-import type { ServicePlaylist } from "./service-types.js";
+import type { Privilege, ServicePlaylist } from "./service-types.js";
 import { accountNow, requireAccount, session } from "./session.js";
 import { details } from "./tracks.js";
-import type { ByID, ID, Named, Toggle, Track, TrackIDs } from "./types.js";
+import type { ByID, ID, Named, Toggle, TrackIDs } from "./types.js";
 import { check, fail, id, offsetOf, tr } from "./utils.js";
 
 export async function userPlaylists(uid: string) {
@@ -26,19 +26,27 @@ export async function userPlaylists(uid: string) {
 }
 
 export async function playlists() {
-  return (await userPlaylists(requireAccount().id)).map(toPlaylist);
+  return (await userPlaylists(requireAccount().id))
+    .sort((a, b) => Number(!!a.subscribed) - Number(!!b.subscribed))
+    .map(toPlaylist);
 }
 
 export async function playlistRaw(pid: string) {
   const generation = session.epoch,
     target = id(pid);
-  const result = await web<{ playlist?: ServicePlaylist }>("/api/v6/playlist/detail", {
-    id: target,
-    n: 1000,
-  });
+  const result = await web<{ playlist?: ServicePlaylist; privileges?: Privilege[] }>(
+    "/api/v6/playlist/detail",
+    {
+      id: target,
+      n: 10000,
+    },
+  );
   if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
   if (String(result.playlist?.id) !== target)
     throw fail("unavailable", tr("This playlist is missing or private"));
+  const privileges = new Map(result.privileges?.map((p) => [String(p.id), p]));
+  for (const t of result.playlist!.tracks || [])
+    t.privilege = privileges.get(String(t.id)) || t.privilege;
   return result.playlist!;
 }
 
@@ -56,14 +64,14 @@ export async function editablePlaylist(pid: string) {
 export async function playlist({ id: pid }: ByID) {
   const generation = session.epoch;
   const p = await playlistRaw(pid);
-  const original = new Map((p.tracks || []).map((t) => [String(t.id), toTrack(t)]));
-  const ids = (p.trackIds?.length ? p.trackIds : p.tracks || []).map((t) => String(t.id));
-  const enriched = new Map((await details(ids)).map((t) => [t.id, t]));
+
+  const raw = p.tracks || [],
+    ids = [...raw, ...(p.trackIds || []).slice(raw.length, 10000)].map((t) => String(t.id));
+  const enriched = new Map((await details(ids).catch(() => [])).map((t) => [t.id, t]));
   if (generation !== session.epoch) throw new Error(tr("The account changed. Reload this page."));
-  // Keep the playlist order and any usable original metadata missing from song detail.
-  const tracks = ids
-    .map((id) => enriched.get(id) || original.get(id))
-    .filter((track): track is Track => !!track);
+  const tracks = raw.map((t) => toTrack(t, enriched.get(String(t.id))?.extra?.privilege));
+  const seen = new Set(tracks.map((t) => t.id));
+  for (const [key, t] of enriched) if (!seen.has(key)) tracks.push(t);
   return { ...toPlaylist(p), tracks };
 }
 
@@ -97,11 +105,13 @@ export async function likedIDs(refresh = false): Promise<string[]> {
 
 export async function liked({ offset = 0 } = {}) {
   offsetOf(offset);
-  // A first-page request is also the host's refresh after changes in the service.
-  const ids = await likedIDs(offset === 0);
+  const p = (await playlists()).find((p) => p.fixed && !p.saved);
+  if (!p) throw fail("unsupported", "not supported by this source");
+  const full = await playlist(p);
   return {
-    tracks: await details(ids.slice(offset, offset + PAGE)),
-    more: offset + PAGE < ids.length,
+    tracks: full.tracks.slice(offset),
+    more: false,
+    total: offset < full.tracks.length ? p.trackCount : 0,
   };
 }
 
@@ -120,7 +130,7 @@ export async function isLiked({ ids }: { ids: string[] }) {
       "/api/resource/commentInfo/list",
       {
         resourceType: "1",
-        resourceIds: "["+batch.map(n=>trackIdentity(n).program).join(",")+"]",
+        resourceIds: "[" + batch.map((n) => trackIdentity(n).program).join(",") + "]",
       },
     );
     const likes = new Map((response.data || []).map((p) => [String(p.resourceId), !!p.liked]));
@@ -133,12 +143,7 @@ export async function like({ id: song, on }: Toggle) {
   requireAccount();
   if (trackIdentity(song).program) return likeEpisode({ id: song, on });
   // Song hearts use the browser's authenticated WEAPI contract, including JSON types.
-  await weapi("/api/radio/like", {
-    alg: "itembased",
-    trackId: id(song),
-    like: !!on,
-    time: 3,
-  });
+  await weapi("/api/song/like", { trackId: id(song), like: String(on), time: "3" });
   session.likesRevision++;
   session.likedCache = null;
   session.likedPending = null;
@@ -147,8 +152,10 @@ export async function like({ id: song, on }: Toggle) {
 export async function likeEpisode({ id: episode, on }: Toggle) {
   requireAccount();
   const identity = trackIdentity(episode);
-  
-  await eapi(`/api/resource/${on ? "like" : "unlike"}`, { threadId: identity.program?identity.thread:"A_DJ_1_"+identity.audio });
+
+  await eapi(`/api/resource/${on ? "like" : "unlike"}`, {
+    threadId: identity.program ? identity.thread : "A_DJ_1_" + identity.audio,
+  });
 }
 
 export async function createPlaylist({ name }: Named) {
@@ -172,7 +179,7 @@ export async function renamePlaylist({ id: pid, name }: ByID & Named) {
 
 export async function deletePlaylist({ id: pid }: ByID) {
   await editablePlaylist(pid);
-  await eapi("/api/playlist/remove", { ids: "["+id(pid)+"]" });
+  await eapi("/api/playlist/remove", { ids: "[" + id(pid) + "]" });
 }
 
 export async function manipulate(op: string, pid: string, trackIds: string[]) {
@@ -182,10 +189,10 @@ export async function manipulate(op: string, pid: string, trackIds: string[]) {
   await editablePlaylist(pid);
   // Use the browser write operation: EAPI additions returned 200 but could
   // disappear from the remote playlist after a later refresh.
-  const send = (items:string[]) =>
+  const send = (items: string[]) =>
     weapi(
       "/api/playlist/manipulate/tracks",
-      { op, pid: id(pid), trackIds: "["+items.join(",")+"]", imme: "true" },
+      { op, pid: id(pid), trackIds: "[" + items.join(",") + "]", imme: "true" },
       [200, 502, 512],
     );
   let result = await send(ids);
@@ -218,7 +225,7 @@ export async function movePlaylistTrack({
   ids.splice(to, 0, ids.splice(from, 1)[0]);
   await eapi("/api/playlist/manipulate/tracks", {
     pid: id(pid),
-    trackIds: "["+ids.join(",")+"]",
+    trackIds: "[" + ids.join(",") + "]",
     op: "update",
   });
 }

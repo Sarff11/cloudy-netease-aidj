@@ -6,10 +6,7 @@
   "main": "index.js",
   "playback": "stream",
   "permissions": {
-    "network": [
-      "music.163.com",
-      "interfacepc.music.163.com"
-    ]
+    "network": ["music.163.com", "interfacepc.music.163.com"]
   },
   "settings": [
     {
@@ -80,9 +77,7 @@
         "label": "超清母带"
       }
     ],
-    "services": [
-      "secrets"
-    ],
+    "services": ["secrets"],
     "claims": "netease"
   }
 }

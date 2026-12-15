@@ -268,7 +268,7 @@ test("streams accept the supported host formats without forwarding session cooki
     const result = await h.plugin.stream({ id: "1" });
     assert.equal(result.type, type);
     assert.equal(result.url, `https://audio.example/a.${type}`);
-    assert.equal(result.bitRate, 192000);
+    assert.ok(!("bitRate" in result));
     assert.equal(result.size, 12345);
     assert.deepEqual(Object.keys(result.headers).sort(), ["Referer", "User-Agent"]);
     assert.equal(result.headers.Referer, "https://music.163.com/");
