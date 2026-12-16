@@ -3229,5 +3229,1070 @@
         }
       }
     ]
+  },
+  {
+    "call": "cloudy.messages.conversations",
+    "args": {
+      "offset": 30
+    },
+    "answer": {
+      "items": [
+        {
+          "user": {
+            "id": "8",
+            "name": "Friend",
+            "imageUrl": "https://p1.music.126.net/avatar.jpg"
+          },
+          "summary": "hello",
+          "time": 1234,
+          "unread": 0
+        }
+      ],
+      "more": true,
+      "next": 32
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/msg/private/users",
+        "body": {
+          "msgs": [
+            {
+              "fromUser": {
+                "userId": 7,
+                "nickname": "Me"
+              },
+              "toUser": {
+                "userId": 8,
+                "nickname": "Friend",
+                "avatarUrl": "https://p1.music.126.net/avatar.jpg"
+              },
+              "lastMsg": "{\"msg\":\"hello\"}",
+              "lastMsgTime": 1234,
+              "newMsgCount": 0
+            },
+            {
+              "fromUser": {
+                "userId": 7,
+                "nickname": "Me"
+              },
+              "toUser": {
+                "userId": 7,
+                "nickname": "Me"
+              }
+            }
+          ],
+          "more": true
+        },
+        "params": {
+          "offset": 30,
+          "limit": 30,
+          "total": "true"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.messages.history",
+    "args": {
+      "user": "8",
+      "before": 0
+    },
+    "answer": {
+      "items": [
+        {
+          "id": "9",
+          "key": "9",
+          "time": 1234,
+          "from": {
+            "id": "8",
+            "name": "Friend",
+            "imageUrl": "https://p1.music.126.net/avatar.jpg"
+          },
+          "to": {
+            "id": "7",
+            "name": "Me"
+          },
+          "text": "hello"
+        }
+      ],
+      "more": false,
+      "before": 1234,
+      "authoritative": true,
+      "exhausted": true
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/msg/private/history",
+        "body": {
+          "msgs": [
+            {
+              "id": 9,
+              "msg": "{\"msg\":\"hello\"}",
+              "time": 1234,
+              "fromUser": {
+                "userId": 8,
+                "nickname": "Friend",
+                "avatarUrl": "https://p1.music.126.net/avatar.jpg"
+              },
+              "toUser": {
+                "userId": 7,
+                "nickname": "Me"
+              }
+            }
+          ],
+          "more": false
+        },
+        "params": {
+          "userId": 8,
+          "time": 0,
+          "limit": 30,
+          "total": "true"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.messages.send",
+    "args": {
+      "user": "8",
+      "message": {
+        "kind": "text",
+        "text": "hello"
+      }
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/msg/private/send",
+        "body": {},
+        "params": {
+          "type": "text",
+          "userIds": "[8]",
+          "msg": "hello"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.messages.read",
+    "args": {
+      "user": "8"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/communication/msg/unread/count/clean",
+        "body": {
+          "data": {
+            "success": true
+          }
+        },
+        "params": {
+          "userId": 8
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.messages.stickerGroups",
+    "args": {},
+    "answer": [
+      {
+        "id": "9",
+        "name": "Set"
+      }
+    ],
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/social/emoji/groups",
+        "body": {
+          "data": {
+            "emojiGroups": [
+              {
+                "id": 9,
+                "name": " Set "
+              },
+              {
+                "id": 11,
+                "enable": false
+              }
+            ]
+          }
+        },
+        "params": {
+          "resourceType": 2
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.messages.stickerPage",
+    "args": {
+      "group": "9",
+      "cursor": "prev"
+    },
+    "answer": {
+      "items": [
+        {
+          "id": "8",
+          "group": "9",
+          "url": "https://p2.music.126.net/sticker.gif",
+          "alternateUrl": "https://p1.music.126.net/V4m7SdpzgrPfjJWaTu3xSQ==/109951163626285326.jpg",
+          "name": "Hi",
+          "width": 20,
+          "height": 30,
+          "format": "gif"
+        }
+      ],
+      "cursor": "next"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/social/emoji/groups/detail/page",
+        "body": "{\"code\":200,\"data\":{\"emojis\":[{\"emojiId\":8,\"picId\":109951163626285326,\"url\":\"https://p2.music.126.net/sticker.gif\",\"emojiName\":\" Hi \",\"width\":20,\"height\":30,\"format\":\"gif\"}],\"page\":{\"more\":true,\"cursor\":\"next\"}}}",
+        "params": {
+          "emojiGroupId": "9",
+          "cursor": "prev",
+          "size": 10
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.messages.emoji",
+    "args": {},
+    "answer": [
+      {
+        "marker": "[多多大笑]",
+        "url": "https://p1.music.126.net/V4m7SdpzgrPfjJWaTu3xSQ==/109951163626285326.jpg"
+      },
+      {
+        "marker": "[多多耍酷]",
+        "url": "https://p1.music.126.net/x5mZknOpJNzKC7LS0zv2iA==/109951163626286808.jpg"
+      },
+      {
+        "marker": "[多多比耶]",
+        "url": "https://p1.music.126.net/BqJoqXngUpIZ3pq_Fvrvbw==/109951163626291112.jpg"
+      },
+      {
+        "marker": "[多多大哭]",
+        "url": "https://p1.music.126.net/XuQpmBaIzQ6uJ3mtmSBESQ==/109951163626288209.jpg"
+      },
+      {
+        "marker": "[多多瞌睡]",
+        "url": "https://p1.music.126.net/WfFex7GPSUiuIKE8anlcbA==/109951163626285332.jpg"
+      },
+      {
+        "marker": "[多多难过]",
+        "url": "https://p1.music.126.net/yaiHLfm4mpIMqu9NaJwnIA==/109951163626282475.jpg"
+      },
+      {
+        "marker": "[多多笑哭]",
+        "url": "https://p1.music.126.net/UG4mAEogOWZRhjlxBRHDTw==/109951163626295026.jpg"
+      },
+      {
+        "marker": "[多多可怜]",
+        "url": "https://p1.music.126.net/od41_QdeiOwB2i9Tuk0h-Q==/109951163626289680.jpg"
+      },
+      {
+        "marker": "[多多无语]",
+        "url": "https://p1.music.126.net/8x10ArHD1deDphGZ-_WfVw==/109951163626291589.jpg"
+      },
+      {
+        "marker": "[多多捂脸]",
+        "url": "https://p1.music.126.net/3NOXs8vDoAsZWTF_3O0zrQ==/109951163626287335.jpg"
+      },
+      {
+        "marker": "[多多亲吻]",
+        "url": "https://p1.music.126.net/2zaHfDaWioE7V-CLH7kMQQ==/109951163626285824.jpg"
+      },
+      {
+        "marker": "[多多调皮]",
+        "url": "https://p1.music.126.net/ZGF1A6bKMuFyW3qXK-tZjw==/109951163626288207.jpg"
+      },
+      {
+        "marker": "[西西心动]",
+        "url": "https://p1.music.126.net/3-uHZ9cyQNXZh9Bu7e21TQ==/109951163626284860.jpg"
+      },
+      {
+        "marker": "[西西发怒]",
+        "url": "https://p1.music.126.net/KMCVtbMU2vgjG3SiCBlRNg==/109951163626291586.jpg"
+      },
+      {
+        "marker": "[西西惊讶]",
+        "url": "https://p1.music.126.net/vegDCq0l-hXeZZLb8ks8qw==/109951163626290613.jpg"
+      },
+      {
+        "marker": "[西西奸笑]",
+        "url": "https://p1.music.126.net/X8dYyhEH_5O7liwCyOueZg==/109951163626285329.jpg"
+      },
+      {
+        "marker": "[西西晕了]",
+        "url": "https://p1.music.126.net/WrzdxYPaj-YnKPsjIY0rEw==/109951163626294527.jpg"
+      },
+      {
+        "marker": "[西西机智]",
+        "url": "https://p1.music.126.net/1zU_MqYm-HVsMZF8kU_xLw==/109951163626295022.jpg"
+      },
+      {
+        "marker": "[西西惊吓]",
+        "url": "https://p1.music.126.net/pc3WJ0iLPYZLWExXW-UZdQ==/109951163626292571.jpg"
+      },
+      {
+        "marker": "[西西流汗]",
+        "url": "https://p1.music.126.net/R0iMN1AqBe5hDKWPSO3Dug==/109951163626281959.jpg"
+      },
+      {
+        "marker": "[西西呕吐]",
+        "url": "https://p1.music.126.net/E4CO8ilH6Q5Pb829Nv0Xvg==/109951163626287760.jpg"
+      },
+      {
+        "marker": "[西西再见]",
+        "url": "https://p1.music.126.net/Vn3cObjyvp_RT_lNeP4s0g==/109951163626290116.jpg"
+      },
+      {
+        "marker": "[西西疑问]",
+        "url": "https://p1.music.126.net/QRiFigltORAlbhZfgOqu4w==/109951163626285827.jpg"
+      },
+      {
+        "marker": "[大笑]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_86.png"
+      },
+      {
+        "marker": "[可爱]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_85.png"
+      },
+      {
+        "marker": "[憨笑]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_359.png"
+      },
+      {
+        "marker": "[色]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_95.png"
+      },
+      {
+        "marker": "[亲亲]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_363.png"
+      },
+      {
+        "marker": "[惊恐]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_96.png"
+      },
+      {
+        "marker": "[流泪]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_356.png"
+      },
+      {
+        "marker": "[亲]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_362.png"
+      },
+      {
+        "marker": "[呆]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_352.png"
+      },
+      {
+        "marker": "[哀伤]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_342.png"
+      },
+      {
+        "marker": "[呲牙]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_343.png"
+      },
+      {
+        "marker": "[吐舌]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_348.png"
+      },
+      {
+        "marker": "[撇嘴]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_353.png"
+      },
+      {
+        "marker": "[怒]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_361.png"
+      },
+      {
+        "marker": "[奸笑]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_341.png"
+      },
+      {
+        "marker": "[汗]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_97.png"
+      },
+      {
+        "marker": "[痛苦]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_346.png"
+      },
+      {
+        "marker": "[惶恐]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_354.png"
+      },
+      {
+        "marker": "[生病]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_350.png"
+      },
+      {
+        "marker": "[口罩]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_351.png"
+      },
+      {
+        "marker": "[大哭]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_357.png"
+      },
+      {
+        "marker": "[晕]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_355.png"
+      },
+      {
+        "marker": "[发怒]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_115.png"
+      },
+      {
+        "marker": "[开心]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_360.png"
+      },
+      {
+        "marker": "[鬼脸]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_94.png"
+      },
+      {
+        "marker": "[皱眉]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_87.png"
+      },
+      {
+        "marker": "[流感]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_358.png"
+      },
+      {
+        "marker": "[爱心]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_33.png"
+      },
+      {
+        "marker": "[心碎]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_34.png"
+      },
+      {
+        "marker": "[钟情]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_303.png"
+      },
+      {
+        "marker": "[星星]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_309.png"
+      },
+      {
+        "marker": "[生气]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_314.png"
+      },
+      {
+        "marker": "[便便]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_89.png"
+      },
+      {
+        "marker": "[强]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_13.png"
+      },
+      {
+        "marker": "[弱]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_372.png"
+      },
+      {
+        "marker": "[拜]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_14.png"
+      },
+      {
+        "marker": "[牵手]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_379.png"
+      },
+      {
+        "marker": "[跳舞]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_380.png"
+      },
+      {
+        "marker": "[禁止]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_374.png"
+      },
+      {
+        "marker": "[这边]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_262.png"
+      },
+      {
+        "marker": "[爱意]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_106.png"
+      },
+      {
+        "marker": "[示爱]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_376.png"
+      },
+      {
+        "marker": "[嘴唇]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_367.png"
+      },
+      {
+        "marker": "[狗]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_81.png"
+      },
+      {
+        "marker": "[猫]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_78.png"
+      },
+      {
+        "marker": "[猪]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_100.png"
+      },
+      {
+        "marker": "[兔子]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_459.png"
+      },
+      {
+        "marker": "[小鸡]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_450.png"
+      },
+      {
+        "marker": "[公鸡]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_461.png"
+      },
+      {
+        "marker": "[幽灵]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_116.png"
+      },
+      {
+        "marker": "[圣诞]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_411.png"
+      },
+      {
+        "marker": "[外星]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_101.png"
+      },
+      {
+        "marker": "[钻石]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_52.png"
+      },
+      {
+        "marker": "[礼物]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_107.png"
+      },
+      {
+        "marker": "[男孩]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_0.png"
+      },
+      {
+        "marker": "[女孩]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_1.png"
+      },
+      {
+        "marker": "[蛋糕]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_337.png"
+      },
+      {
+        "marker": "[18]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_186.png"
+      },
+      {
+        "marker": "[圈]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_312.png"
+      },
+      {
+        "marker": "[叉]",
+        "url": "https://s1.music.126.net/style/web2/emt/emoji_313.png"
+      }
+    ],
+    "me": "7"
+  },
+  {
+    "call": "cloudy.together.status",
+    "args": {},
+    "answer": {
+      "status": "PLAY",
+      "room": {
+        "id": "room-1",
+        "creator": "8",
+        "users": [
+          {
+            "id": "8",
+            "name": "Friend",
+            "imageUrl": "https://p1.music.126.net/avatar.jpg"
+          }
+        ]
+      }
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/status/get",
+        "body": {
+          "data": {
+            "inRoom": true,
+            "status": "PLAY",
+            "roomInfo": {
+              "roomId": "room-1",
+              "creatorId": 8,
+              "roomUsers": [
+                {
+                  "userId": 8,
+                  "nickname": "Friend",
+                  "avatarUrl": "https://p1.music.126.net/avatar.jpg"
+                }
+              ]
+            }
+          }
+        },
+        "params": {}
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.status",
+    "args": {},
+    "answer": {
+      "status": "OFF"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/status/get",
+        "body": {
+          "data": {
+            "inRoom": false,
+            "status": "OFF",
+            "roomInfo": {
+              "roomId": "room-1",
+              "creatorId": 8,
+              "roomUsers": [
+                {
+                  "userId": 8,
+                  "nickname": "Friend",
+                  "avatarUrl": "https://p1.music.126.net/avatar.jpg"
+                }
+              ]
+            }
+          }
+        },
+        "params": {}
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.create",
+    "args": {},
+    "answer": {
+      "id": "room-1",
+      "creator": "8",
+      "users": [
+        {
+          "id": "8",
+          "name": "Friend",
+          "imageUrl": "https://p1.music.126.net/avatar.jpg"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/room/create",
+        "body": {
+          "data": {
+            "roomInfo": {
+              "roomId": "room-1",
+              "creatorId": 8,
+              "roomUsers": [
+                {
+                  "userId": 8,
+                  "nickname": "Friend",
+                  "avatarUrl": "https://p1.music.126.net/avatar.jpg"
+                }
+              ]
+            }
+          }
+        },
+        "params": {
+          "refer": "songplay_more"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.parse",
+    "args": {
+      "text": "Invitation https://st.music.163.com/listen-together/share/?inviterId=8&roomId=room-1"
+    },
+    "answer": {
+      "room": "room-1",
+      "inviter": "8"
+    },
+    "me": "7"
+  },
+  {
+    "call": "cloudy.together.link",
+    "args": {
+      "room": "room-1",
+      "inviter": "8"
+    },
+    "answer": "https://st.music.163.com/listen-together/share/?inviterId=8&roomId=room-1",
+    "me": "7"
+  },
+  {
+    "call": "cloudy.together.check",
+    "args": {
+      "room": "room-1"
+    },
+    "answer": {
+      "joinable": true,
+      "type": "TWO",
+      "status": "OPEN",
+      "text": "Hi"
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/room/check",
+        "body": {
+          "data": {
+            "joinable": true,
+            "type": "TWO",
+            "status": "OPEN",
+            "copywriting": "Hi"
+          }
+        },
+        "params": {
+          "roomId": "room-1"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.accept",
+    "args": {
+      "room": "room-1",
+      "inviter": "8"
+    },
+    "answer": {
+      "id": "room-1",
+      "creator": "8",
+      "users": [
+        {
+          "id": "8",
+          "name": "Friend",
+          "imageUrl": "https://p1.music.126.net/avatar.jpg"
+        }
+      ]
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/play/invitation/accept",
+        "body": {
+          "data": {
+            "roomInfo": {
+              "roomId": "room-1",
+              "creatorId": 8,
+              "roomUsers": [
+                {
+                  "userId": 8,
+                  "nickname": "Friend",
+                  "avatarUrl": "https://p1.music.126.net/avatar.jpg"
+                }
+              ]
+            }
+          }
+        },
+        "params": {
+          "roomId": "room-1",
+          "inviterId": "8",
+          "refer": "inbox_invite"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.invite",
+    "args": {
+      "room": "room-1",
+      "user": "8"
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/invite/message/send",
+        "body": {
+          "data": {
+            "result": true
+          }
+        },
+        "params": {
+          "roomId": "room-1",
+          "acceptorId": "8"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.sync",
+    "args": {
+      "room": "room-1"
+    },
+    "answer": {
+      "command": {
+        "user": "8",
+        "song": "9",
+        "serverSeq": 1700000000000,
+        "type": "NEXT",
+        "progress": 1500,
+        "playing": true,
+        "former": "7",
+        "clientSeq": 6
+      },
+      "list": {
+        "display": ["9", "8", "9"],
+        "random": ["8", "9", "9"],
+        "mode": "RANDOM",
+        "versions": [
+          {
+            "user": "8",
+            "version": 2
+          }
+        ]
+      }
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/sync/playlist/get",
+        "body": {
+          "data": {
+            "playCommand": {
+              "userId": 8,
+              "targetSongId": 9,
+              "serverSeq": 1700000000000,
+              "commandType": "NEXT",
+              "progress": 1500,
+              "playStatus": "PLAY",
+              "formerSongId": 7,
+              "clientSeq": 6
+            },
+            "playlist": {
+              "displayList": {
+                "result": [
+                  9,
+                  {
+                    "songId": "8"
+                  },
+                  "9",
+                  0
+                ]
+              },
+              "randomList": [8, 9, 9],
+              "playMode": "RANDOM",
+              "version": [
+                {
+                  "userId": 8,
+                  "version": 2
+                }
+              ]
+            }
+          }
+        },
+        "params": {
+          "roomId": "room-1"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.heartbeat",
+    "args": {
+      "room": "room-1",
+      "song": "9",
+      "playing": false,
+      "progress": 300
+    },
+    "answer": {
+      "next": 12500,
+      "server": 1700000000000
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/heartbeat",
+        "body": {
+          "data": {
+            "timeSpan": 12.5,
+            "time": 1700000000000
+          }
+        },
+        "params": {
+          "roomId": "room-1",
+          "songId": "9",
+          "playStatus": "PAUSE",
+          "progress": "300"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.send",
+    "args": {
+      "room": "room-1",
+      "report": {
+        "type": "GOTO",
+        "song": "9",
+        "playing": true,
+        "progress": 300,
+        "seq": 1
+      }
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/play/command/report",
+        "body": {
+          "data": {}
+        },
+        "params": {
+          "roomId": "room-1",
+          "commandInfo": "{\"commandType\":\"GOTO\",\"progress\":300,\"playStatus\":\"PLAY\",\"formerSongId\":\"-1\",\"targetSongId\":\"9\",\"clientSeq\":1}"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.replace",
+    "args": {
+      "room": "room-1",
+      "list": {
+        "display": ["8", "9"],
+        "random": ["9", "8"],
+        "mode": "ORDER_LOOP",
+        "versions": [
+          {
+            "user": "8",
+            "version": 6
+          }
+        ]
+      }
+    },
+    "answer": null,
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/sync/list/command/report",
+        "body": {
+          "data": {}
+        },
+        "params": {
+          "roomId": "room-1",
+          "playlistParam": "{\"commandType\":\"REPLACE\",\"anchorSongId\":\"\",\"anchorPosition\":-1,\"playMode\":\"ORDER_LOOP\",\"displayList\":[\"8\",\"9\"],\"randomList\":[\"8\",\"9\"],\"version\":[{\"userId\":8,\"version\":6}]}"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.together.end",
+    "args": {
+      "room": "room-1"
+    },
+    "answer": {
+      "songs": 2,
+      "seconds": 90,
+      "allSongs": 8,
+      "allSeconds": 900
+    },
+    "me": "7",
+    "responses": [
+      {
+        "path": "/api/listen/together/end/v2",
+        "body": {
+          "data": {
+            "shareInfo": {
+              "thisListenCount": 2,
+              "thisDuration": 90,
+              "totalListenCount": 8,
+              "totalDuration": 900
+            }
+          }
+        },
+        "params": {
+          "roomId": "room-1"
+        }
+      }
+    ]
+  },
+  {
+    "call": "cloudy.recognize.match",
+    "args": {
+      "fingerprint": "fixture+/",
+      "duration": 17
+    },
+    "answer": [
+      {
+        "track": {
+          "source": "netease",
+          "id": "9",
+          "name": "Song",
+          "artists": [
+            {
+              "id": "8",
+              "name": "Artist"
+            }
+          ],
+          "album": {
+            "id": "2",
+            "name": "Album",
+            "thread": "R_AL_3_2"
+          },
+          "duration": 123456,
+          "url": "https://music.163.com/song?id=9",
+          "thread": "R_SO_4_9"
+        },
+        "start": 0
+      }
+    ],
+    "responses": [
+      {
+        "path": "/api/music/audio/match",
+        "body": {
+          "data": {
+            "result": [
+              {
+                "song": {
+                  "id": 9,
+                  "name": "Song",
+                  "artists": [
+                    {
+                      "id": 8,
+                      "name": "Artist"
+                    }
+                  ],
+                  "album": {
+                    "id": 2,
+                    "name": "Album"
+                  },
+                  "duration": 123456
+                },
+                "startTime": 0
+              },
+              {
+                "song": {
+                  "id": 0
+                }
+              }
+            ]
+          }
+        },
+        "params": {
+          "algorithmCode": "shazam_v2",
+          "duration": "17",
+          "rawdata": "fixture+/",
+          "times": "2",
+          "decrypt": "1"
+        }
+      }
+    ]
   }
 ]

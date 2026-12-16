@@ -46,8 +46,20 @@ export function requireAccount() {
   return me;
 }
 
-export function resetSession() {
+const listeners = new Set<() => void>();
+
+export function watchSession(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function advanceSession() {
   session.epoch++;
+  for (const listener of listeners) listener();
+}
+
+export function resetSession() {
+  advanceSession();
   host.secrets?.remove("cookies");
   session.likesRevision++;
   session.likedCache = null;

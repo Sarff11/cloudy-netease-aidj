@@ -46,13 +46,32 @@ function rsa(key: string) {
   return result.toString(16).padStart(256, "0");
 }
 
-export function encodeWeapi(data: Params) {
+// Some older API fields are JSON integers even when they exceed Number precision.
+export function encodeFields(data: Record<string, unknown>, numericKeys: string[] = []) {
+  if (!numericKeys.length) return JSON.stringify(data);
+  return (
+    "{" +
+    Object.entries(data)
+      .map(([key, value]) => {
+        const text = String(value);
+        if (numericKeys.includes(key)) {
+          if (!/^\d+$/.test(text)) throw Error("Invalid NetEase integer");
+          return JSON.stringify(key) + ":" + text;
+        }
+        return JSON.stringify(key) + ":" + JSON.stringify(value);
+      })
+      .join(",") +
+    "}"
+  );
+}
+
+export function encodeWeapi(data: Params, numericKeys: string[] = []) {
   const key = Array.from(
     { length: 16 },
     () => alphabet[Math.floor(Math.random() * alphabet.length)],
   ).join("");
   // Escaped JSON stays ASCII without requiring TextEncoder in the plugin host.
-  const text = JSON.stringify(data).replace(
+  const text = encodeFields(data, numericKeys).replace(
     /[\u007f-\uffff]/g,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );

@@ -1,6 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Cloudy contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { messages } from "./messages.js";
+import { recognize } from "./recognize.js";
+import { together } from "./together.js";
+import { upload } from "./upload.js";
+
 import { eapi, web } from "./api.js";
 import { stream, cloudLyrics } from "./playback.js";
 import { requireAccount, resetSession, save, session } from "./session.js";
@@ -404,6 +409,9 @@ const podcasts = {
   },
 };
 export const cloudy = {
+  messages,
+  together,
+  recognize,
   membership,
   discover,
   radio,
@@ -412,7 +420,7 @@ export const cloudy = {
   songInfo,
   podcasts,
   social,
-  cloud: { ...drive, lyrics: cloudLyrics },
+  cloud: { ...drive, lyrics: cloudLyrics, upload },
   scrobble,
   listening,
   download: { stream },

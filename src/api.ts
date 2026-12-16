@@ -1,33 +1,54 @@
 // SPDX-FileCopyrightText: 2026 Kaede Akino
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { type CallContext, serviceStatus } from "./call.js";
 import { EAPI, EAPI_KEY, EAPI_UA, SITE, UA } from "./constants.js";
 import type { ApiStatus } from "./service-types.js";
 import { cookieHeader, load, save, session, storeCookies } from "./session.js";
 import type { Params } from "./types.js";
 import { check, fail, tr } from "./utils.js";
-import { encodeWeapi } from "./weapi.js";
+import { encodeFields, encodeWeapi } from "./weapi.js";
 
-export async function request<T extends ApiStatus>(
+export async function request<T>(
   url: string,
   options: RequestInit,
   generation = session.epoch,
   timeoutMs = 20000,
+  call?: CallContext,
+  decode: (raw: string) => unknown = parseResponse,
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  call?.assertCurrent();
+  const abort = () => controller.abort();
+  call?.signal.addEventListener("abort", abort);
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    abort();
+  }, timeoutMs);
   try {
     const response = await fetch(url, { ...options, signal: controller.signal, redirect: "error" });
+    call?.assertCurrent();
+    if (call && !response.ok) serviceStatus(response.status, []);
     if (!response.ok)
       throw fail(
         "",
         tr("NetEase request failed (HTTP {status})", { status: response.status }),
         response.status === 429 || response.status >= 500,
       );
-    const result = parseResponse(await response.text()) as T;
-    storeCookies(response.headers, generation);
+    const raw = await response.text();
+    call?.assertCurrent();
+    const result = decode(raw) as T;
+    if (!call) storeCookies(response.headers, generation);
     return result;
+  } catch (error) {
+    if (!call) throw error;
+    call.assertCurrent();
+    if (timedOut) throw fail("timeout", "NetEase request timed out", true);
+    if ((error as { serviceCode?: number })?.serviceCode !== undefined) throw error;
+    throw fail("", "NetEase request failed", true);
   } finally {
+    call?.signal.removeEventListener("abort", abort);
     clearTimeout(timeout);
   }
 }
@@ -58,8 +79,14 @@ export async function web<T = object>(
   return check(result, path);
 }
 
-export async function weapi<T = object>(path: string, data: Params, allowed = [200]) {
-  const cookies = load("cookies", {});
+export async function weapi<T = object>(
+  path: string,
+  data: Params,
+  allowed = [200],
+  call?: CallContext,
+  numericKeys: string[] = [],
+) {
+  const cookies = call?.cookies ?? load("cookies", {});
   const csrf = cookies.__csrf || "";
   const result = await request<ApiStatus & T>(
     `${SITE}${path.replace(/^\/api\//, "/weapi/")}?csrf_token=${encodeURIComponent(csrf)}`,
@@ -74,9 +101,16 @@ export async function weapi<T = object>(path: string, data: Params, allowed = [2
         Accept: "*/*",
         "Accept-Language": "en-US,en;q=0.5",
       },
-      body: new URLSearchParams(encodeWeapi({ ...data, csrf_token: csrf })).toString(),
+      body: new URLSearchParams(encodeWeapi({ ...data, csrf_token: csrf }, numericKeys)).toString(),
     },
+    session.epoch,
+    undefined,
+    call,
   );
+  if (call) {
+    serviceStatus(result?.code, allowed);
+    return result;
+  }
   return check(result, path, allowed);
 }
 
@@ -92,8 +126,15 @@ export function deviceID() {
   return device;
 }
 
-export async function eapi<T = object>(path: string, data: Params = {}, allowed = [200]) {
-  const cookies = load("cookies", {});
+export async function eapi<T = object>(
+  path: string,
+  data: Params = {},
+  allowed = [200],
+  call?: CallContext,
+  numericKeys: string[] = [],
+  rawStatus = false,
+) {
+  const cookies = call?.cookies ?? load("cookies", {});
   const header: Record<string, string> = {
     osver: "Microsoft-Windows-10-Professional-build-19045-64bit",
     deviceId: deviceID(),
@@ -108,21 +149,32 @@ export async function eapi<T = object>(path: string, data: Params = {}, allowed 
     __csrf: cookies.__csrf || "",
   };
   for (const key of ["MUSIC_U", "NMTID"]) if (cookies[key]) header[key] = cookies[key];
-  const text = JSON.stringify({ ...data, header, e_r: false });
+  const text = encodeFields({ ...data, header, e_r: false }, numericKeys);
   const digest = host.crypto.md5(`nobody${path}use${text}md5forencrypt`);
   const plain = `${path}-36cd479b6b5-${text}-36cd479b6b5-${digest}`;
   const params = host.crypto.aesEcbEncrypt(EAPI_KEY, plain).toUpperCase();
-  const result = await request<ApiStatus & T>(EAPI + path.replace(/^\/api\//, "/eapi/"), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      "User-Agent": EAPI_UA,
-      Cookie: Object.entries(header)
-        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-        .join("; "),
+  const result = await request<ApiStatus & T>(
+    EAPI + path.replace(/^\/api\//, "/eapi/"),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": EAPI_UA,
+        Cookie: Object.entries(header)
+          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+          .join("; "),
+      },
+      body: new URLSearchParams({ params }).toString(),
     },
-    body: new URLSearchParams({ params }).toString(),
-  });
+    session.epoch,
+    undefined,
+    call,
+  );
+  if (rawStatus) return result;
+  if (call) {
+    serviceStatus(result?.code, allowed);
+    return result;
+  }
   return check(result, path, allowed);
 }
 

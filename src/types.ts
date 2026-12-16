@@ -127,6 +127,13 @@ export interface StorageSchema {
   discoveryCovers: Record<string, string>;
 }
 export interface Host {
+  upload?: {
+    info(file: string): Promise<{ name: string; size: number; md5: string }>;
+    post(
+      file: string,
+      options: { url: string; headers: Record<string, string> },
+    ): Promise<{ status: number }>;
+  };
   secrets?: {
     get(k: string): string | null;
     set(k: string, v: string): void;

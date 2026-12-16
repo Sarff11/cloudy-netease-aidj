@@ -4,7 +4,7 @@
 import { eapi, web } from "./api.js";
 import { LEVELS, SITE, UA } from "./constants.js";
 import type { ServiceUser } from "./service-types.js";
-import { cookieHeader, load, resetSession, save, session } from "./session.js";
+import { advanceSession, cookieHeader, load, resetSession, save, session } from "./session.js";
 import type { Cookies } from "./types.js";
 import { fail, picture, signalOf, tr } from "./utils.js";
 
@@ -50,7 +50,7 @@ export function signIn(arg?: unknown) {
     "abort",
     () => {
       if (session.loginPending !== pending) return;
-      session.epoch++;
+      advanceSession();
       session.loginPending = null;
     },
     { once: true },

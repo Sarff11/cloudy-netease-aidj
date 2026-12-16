@@ -74,6 +74,10 @@ test("bundle is standalone, preserves exports, metadata, locales and permissions
     "music.163.com",
     "interfacepc.music.163.com",
     "clientlog3.music.163.com",
+    "ac.dun.163yun.com",
+    "interface.music.163.com",
+    "wanproxy.127.net",
+    "nosup-hz1.127.net",
   ]);
   assert.equal(manifest.permissions.process, undefined);
   // Catch cycles even when a bundler can silently flatten them.

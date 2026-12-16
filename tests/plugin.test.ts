@@ -518,6 +518,10 @@ test("manifest loads a portable entry with only required network permissions", a
     "music.163.com",
     "interfacepc.music.163.com",
     "clientlog3.music.163.com",
+    "ac.dun.163yun.com",
+    "interface.music.163.com",
+    "wanproxy.127.net",
+    "nosup-hz1.127.net",
   ]);
   assert.equal(manifest.permissions.process, undefined);
   assert.equal(manifest.main, "index.js");

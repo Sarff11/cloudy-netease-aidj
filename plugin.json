@@ -6,7 +6,15 @@
   "main": "index.js",
   "playback": "stream",
   "permissions": {
-    "network": ["music.163.com", "interfacepc.music.163.com", "clientlog3.music.163.com"]
+    "network": [
+      "music.163.com",
+      "interfacepc.music.163.com",
+      "clientlog3.music.163.com",
+      "ac.dun.163yun.com",
+      "interface.music.163.com",
+      "wanproxy.127.net",
+      "nosup-hz1.127.net"
+    ]
   },
   "settings": [
     {
@@ -62,7 +70,10 @@
       "cloud": 1,
       "scrobble": 1,
       "listening": 1,
-      "download": 1
+      "download": 1,
+      "messages": 1,
+      "together": 1,
+      "recognize": 1
     },
     "qualities": [
       {
@@ -90,7 +101,7 @@
         "label": "超清母带"
       }
     ],
-    "services": ["secrets"],
+    "services": ["secrets", "fingerprintNCM1", "upload"],
     "claims": "netease"
   }
 }

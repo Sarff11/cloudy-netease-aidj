@@ -34,6 +34,7 @@ export interface Call {
   params: Record<string, unknown>;
   options: RequestInit & { headers: Record<string, string> };
   url: URL;
+  wire?: string;
 }
 type MockResponse = Record<string, unknown> | Response | undefined;
 type Handler = (call: Call) => MockResponse | Promise<MockResponse>;
@@ -43,6 +44,8 @@ interface HarnessOptions {
   storage?: Record<string, unknown>;
   fastLogin?: boolean;
   live?: boolean;
+  upload?: Host["upload"];
+  fastUploadRetry?: boolean;
 }
 class TestStorage extends Map<string, unknown> {
   get<K extends keyof StorageSchema>(key: K): StorageSchema[K] | undefined;
@@ -59,6 +62,8 @@ export async function harness(
     storage = {},
     fastLogin = false,
     live = false,
+    upload,
+    fastUploadRetry = false,
   }: HarnessOptions = {},
 ) {
   const state = new TestStorage(Object.entries(storage));
@@ -70,6 +75,7 @@ export async function harness(
     prompts: Parameters<Host["signInPrompt"]>[0][] = [];
   const randoms: number[] = [];
   const host = {
+    upload,
     random: () => {
       const value = Math.random();
       randoms.push(value);
@@ -98,11 +104,13 @@ export async function harness(
       prompts.push(prompt);
     },
     webSignIn: async () => ({ cookie: "MUSIC_U=test-session; __csrf=test-csrf" }),
-    timer: (fn: () => void, ms: number) => setTimeout(fn, fastLogin && ms === 2000 ? 0 : ms),
+    timer: (fn: () => void, ms: number) =>
+      setTimeout(fn, (fastLogin && ms === 2000) || (fastUploadRetry && ms === 5000) ? 0 : ms),
     fetch: async (address: string, options: Call["options"]) => {
       if (live) return fetch(address, options);
       const url = new URL(address);
       let path = url.pathname;
+      let wire: string | undefined;
       let params: Record<string, unknown> = Object.fromEntries(
         new URLSearchParams(String(options.body || url.search)),
       );
@@ -118,6 +126,7 @@ export async function harness(
         path = path.replace("/eapi/", "/api/");
         assert.equal(encryptedPath, path);
         assert.equal(digest, hash(`nobody${path}use${text}md5forencrypt`));
+        wire = text;
         params = JSON.parse(text) as Record<string, unknown>;
         assert.equal(params.e_r, false);
         assert.equal((params.header as { deviceId: string }).deviceId.length, 52);
@@ -148,10 +157,11 @@ export async function harness(
             decipher.final(),
           ]).toString();
         };
-        params = JSON.parse(decrypt(decrypt(String(params.params), key), WEAPI_KEY));
+        wire = decrypt(decrypt(String(params.params), key), WEAPI_KEY);
+        params = JSON.parse(wire);
         path = path.replace("/weapi/", "/api/");
       }
-      const call = { path, params, options, url };
+      const call = { path, params, options, url, wire };
       calls.push(call);
       const result = await handler(call);
       if (result instanceof Response) return result;
