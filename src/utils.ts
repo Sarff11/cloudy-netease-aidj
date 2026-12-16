@@ -21,6 +21,12 @@ export interface Failure extends Error {
   serviceCode?: number;
 }
 
+// signalOf is the AbortSignal Cloudy puts on a call's argument, hidden from
+// destructuring: it fires when no one waits for the answer any more.
+export function signalOf(arg: unknown) {
+  return (arg as { signal?: AbortSignal } | undefined)?.signal;
+}
+
 export function fail(code: string, message: string, transient = false): Failure {
   const error = new Error(message) as Failure;
   error.code = code;

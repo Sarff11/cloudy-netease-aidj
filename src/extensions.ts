@@ -272,7 +272,8 @@ const library = {
     return { made: ps.filter((p) => !p.saved), saved: ps.filter((p) => p.saved) };
   },
   summary: ({ id }: ByID) => summary(id),
-  async moveTracks({ playlist, ids, before }: IDs & { playlist: string; before: string }) {
+  async moveTracks(args: IDs & { playlist: string; before: string }) {
+    const { playlist, ids, before } = args;
     return playlistEdit(async () => {
       const epoch = session.epoch;
       requireAccount();

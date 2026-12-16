@@ -8,7 +8,7 @@ import type { Privilege, ServicePlaylist } from "./service-types.js";
 import { requireAccount, session } from "./session.js";
 import { details } from "./tracks.js";
 import type { ByID, ID, Named, Toggle, TrackIDs } from "./types.js";
-import { check, fail, id, offsetOf, tr } from "./utils.js";
+import { check, fail, id, offsetOf, signalOf, tr } from "./utils.js";
 
 export async function userPlaylists(uid: string) {
   const generation = session.epoch;
@@ -152,10 +152,12 @@ export async function isLiked({ ids }: { ids: string[] }) {
 
 // NetEase replaces the entire order. A concurrent heart or addition would be lost.
 let writes = Promise.resolve();
-export function playlistEdit<T>(edit: () => Promise<T>) {
+// An edit whose caller left while it waited its turn isn't made.
+export function playlistEdit<T>(edit: () => Promise<T>, signal?: AbortSignal) {
   const epoch = session.epoch;
   const result = writes.then(() => {
     if (epoch !== session.epoch) throw Error(tr("The account changed. Reload this page."));
+    if (signal?.aborted) throw Error(tr("Cancelled"));
     return edit();
   });
   writes = result.then(
@@ -165,7 +167,7 @@ export function playlistEdit<T>(edit: () => Promise<T>) {
   return result;
 }
 export function like(args: Toggle) {
-  return playlistEdit(() => likeSong(args));
+  return playlistEdit(() => likeSong(args), signalOf(args));
 }
 async function likeSong({ id: song, on }: Toggle) {
   requireAccount();
@@ -239,16 +241,16 @@ export async function writeSongs(op: string, pid: string, ids: string[]) {
   check(result, "playlist/manipulate/tracks");
 }
 
-export function addToPlaylist({ id, trackIds }: TrackIDs) {
-  return playlistEdit(() => manipulate("add", id, trackIds));
+export function addToPlaylist(args: TrackIDs) {
+  return playlistEdit(() => manipulate("add", args.id, args.trackIds), signalOf(args));
 }
 
-export function removeFromPlaylist({ id, trackIds }: TrackIDs) {
-  return playlistEdit(() => manipulate("del", id, trackIds));
+export function removeFromPlaylist(args: TrackIDs) {
+  return playlistEdit(() => manipulate("del", args.id, args.trackIds), signalOf(args));
 }
 
 export function movePlaylistTrack(args: ByID & { from: number; to: number }) {
-  return playlistEdit(() => moveAt(args));
+  return playlistEdit(() => moveAt(args), signalOf(args));
 }
 async function moveAt({ id: pid, from, to }: ByID & { from: number; to: number }) {
   const p = await editablePlaylist(pid);

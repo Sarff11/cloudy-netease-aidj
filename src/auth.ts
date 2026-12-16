@@ -6,7 +6,7 @@ import { LEVELS, SITE, UA } from "./constants.js";
 import type { ServiceUser } from "./service-types.js";
 import { cookieHeader, load, resetSession, save, session } from "./session.js";
 import type { Cookies } from "./types.js";
-import { fail, picture, tr } from "./utils.js";
+import { fail, picture, signalOf, tr } from "./utils.js";
 
 export async function account() {
   if (!load("cookies", {}).MUSIC_U) return null;
@@ -35,13 +35,27 @@ export async function account() {
   return me;
 }
 
-export function signIn() {
+// Signing in goes on while someone waits for it: once the caller leaves,
+// the QR code's polling stops, for the next sign-in to start afresh.
+export function signIn(arg?: unknown) {
   if (!session.loginPending) {
-    session.loginPending = login().finally(() => {
-      session.loginPending = null;
+    const pending = login().finally(() => {
+      if (session.loginPending === pending) session.loginPending = null;
     });
+    session.loginPending = pending;
   }
-  return session.loginPending;
+  const pending = session.loginPending,
+    signal = signalOf(arg);
+  signal?.addEventListener(
+    "abort",
+    () => {
+      if (session.loginPending !== pending) return;
+      session.epoch++;
+      session.loginPending = null;
+    },
+    { once: true },
+  );
+  return pending;
 }
 
 export async function login() {

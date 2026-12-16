@@ -563,3 +563,64 @@ test("CDN covers ask the app for their size", async () => {
     ],
   );
 });
+
+// A sign-in the listener closed stops polling: the next one shows its own code.
+test("an abandoned sign-in stops and the next one starts afresh", async () => {
+  let confirm = false,
+    keys = 0;
+  const h = await harness(
+    ({ path }) => {
+      if (path.endsWith("/unikey")) return { unikey: `qr-${++keys}` };
+      if (path.endsWith("/client/login")) {
+        if (!confirm) return { code: 801 };
+        return Response.json({ code: 803 }, { headers: { "set-cookie": "MUSIC_U=ok; Path=/" } });
+      }
+      if (path.endsWith("/account/get")) return { profile: { userId: 7, nickname: "Person" } };
+    },
+    { fastLogin: true },
+  );
+  const withSignal = (signal: AbortSignal) =>
+    Object.defineProperty({}, "signal", { value: signal, enumerable: false });
+  const first = new AbortController();
+  const abandoned = h.plugin.signIn(withSignal(first.signal));
+  while (!h.prompts.length) await new Promise((resolve) => setTimeout(resolve, 1));
+  first.abort();
+  await assert.rejects(abandoned, /Sign-in cancelled/);
+  confirm = true;
+  const account = await h.plugin.signIn(withSignal(new AbortController().signal));
+  assert.equal(account.id, "7");
+  assert.deepEqual(
+    h.prompts.filter((p) => p.qr).map((p) => p.qr),
+    ["https://music.163.com/login?codekey=qr-1", "https://music.163.com/login?codekey=qr-2"],
+  );
+});
+
+// An edit waiting behind another is dropped once its caller leaves.
+test("a queued playlist edit whose caller left is not made", async () => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const ops: string[] = [];
+  const h = await harness(
+    async ({ path, params }) => {
+      if (path === "/api/v6/playlist/detail")
+        return { playlist: { id: 9, trackCount: 0, trackIds: [] } };
+      if (path === "/api/playlist/manipulate/tracks") {
+        ops.push(String(params.op));
+        if (ops.length === 1) await held;
+        return { code: 200 };
+      }
+    },
+    { signedIn: true },
+  );
+  const leaving = new AbortController();
+  const arg = Object.defineProperty({ id: "9", trackIds: ["2"] }, "signal", {
+    value: leaving.signal,
+  });
+  const first = h.plugin.addToPlaylist({ id: "9", trackIds: ["1"] });
+  const second = h.plugin.addToPlaylist(arg);
+  leaving.abort();
+  release();
+  await first;
+  await assert.rejects(second, /Cancelled/);
+  assert.deepEqual(ops, ["add"]);
+});
