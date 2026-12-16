@@ -13,7 +13,12 @@ import { encodeFields } from "./weapi.js";
 type RoomArgs = { room: string };
 type WireRoom = { roomId?: string; creatorId?: string; roomUsers?: ServiceUser[] };
 type Version = { user: string; version: number };
-type List = { display: string[]; random?: string[]; mode: string; versions: Version[] };
+type List = {
+  display: string[] | null;
+  random?: string[] | null;
+  mode: string;
+  versions: Version[] | null;
+};
 type Report = {
   type: string;
   former?: string;
@@ -53,7 +58,7 @@ function roomID(room: string) {
 
 function toRoom(room?: WireRoom) {
   return {
-    id: roomID(room?.roomId ?? ""),
+    id: room?.roomId ? roomID(room.roomId) : "",
     creator: optionalID(room?.creatorId),
     users: (room?.roomUsers ?? []).map(userInfo).filter((user) => optionalID(user.id)),
   };
@@ -66,11 +71,8 @@ async function roomCall<T>(call: CallContext, path: string, params: Params = {})
     [200, 301, 488],
     call,
   );
-  if (result.code === 301 || result.code === 488)
-    throw fail(
-      "roomEnded",
-      result.code === 301 ? "NetEase session expired. Sign in again." : "NetEase room ended",
-    );
+  if (result.code === 301) throw fail("roomSignIn", "NetEase session expired. Sign in again.");
+  if (result.code === 488) throw fail("roomEnded", "NetEase room ended");
   if (result.data?.success === false) throw fail("", "NetEase room request rejected");
   return result.data;
 }
@@ -122,17 +124,18 @@ export const together = {
       );
       return {
         status: result?.status ?? "",
-        ...(result?.inRoom ? { room: toRoom(result.roomInfo) } : {}),
+        ...(result?.inRoom && result.roomInfo?.roomId ? { room: toRoom(result.roomInfo) } : {}),
       };
     });
   },
   create(args?: object) {
-    return withCall(args, async (call) =>
-      toRoom(
-        (await roomCall<{ roomInfo?: WireRoom }>(call, "room/create", { refer: "songplay_more" }))
-          ?.roomInfo,
-      ),
-    );
+    return withCall(args, async (call) => {
+      const result = await roomCall<{ roomInfo?: WireRoom }>(call, "room/create", {
+        refer: "songplay_more",
+      });
+      if (!result?.roomInfo?.roomId) throw fail("unavailable", "Invalid NetEase room");
+      return toRoom(result.roomInfo);
+    });
   },
   parse(args: { text: string }) {
     return withCall(args, () => parseLink(args.text), false);
@@ -195,7 +198,7 @@ export const together = {
       song = optionalID(c?.targetSongId),
       serverSeq = milliseconds(c?.serverSeq);
     const command =
-      c && user && song && serverSeq > 0 && commands.includes(c.commandType ?? "")
+      c && user && song && serverSeq > 0
         ? {
             user,
             song,
@@ -248,15 +251,16 @@ export const together = {
   async replace(args: RoomArgs & { list: List }) {
     const l = args.list;
     if (!modes.includes(l.mode)) throw fail("unavailable", "Invalid NetEase room mode");
+    const display = (l.display ?? []).map(id);
     const lists = JSON.stringify({
       commandType: "REPLACE",
       anchorSongId: "",
       anchorPosition: -1,
       playMode: l.mode,
-      displayList: l.display.map(id),
-      randomList: (l.mode === "RANDOM" ? (l.random ?? l.display) : l.display).map(id),
+      displayList: display,
+      randomList: l.mode === "RANDOM" && l.random ? l.random.map(id) : display,
     });
-    const versions = l.versions.map((v) =>
+    const versions = (l.versions ?? []).map((v) =>
       encodeFields({ userId: id(v.user), version: offsetOf(v.version) }, ["userId"]),
     );
     await withRoom(args, "sync/list/command/report", {

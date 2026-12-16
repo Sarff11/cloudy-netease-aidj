@@ -147,7 +147,7 @@ test("together maps ended and multiplayer rooms and checks business success", as
   for (const code of [301, 488, 200]) {
     const h = await harness(() => ({ code, data: { success: false } }), { signedIn: true });
     await assert.rejects(h.plugin.cloudy.together.sync(room), {
-      code: code === 200 ? "" : "roomEnded",
+      code: code === 301 ? "roomSignIn" : code === 488 ? "roomEnded" : "",
     });
     await assert.rejects(
       h.plugin.cloudy.together.parse({
@@ -160,6 +160,46 @@ test("together maps ended and multiplayer rooms and checks business success", as
     });
     assert.equal(h.calls.length, 1);
   }
+});
+
+test("accept tolerates missing room IDs and status omits an unidentified room", async () => {
+  const h = await harness(() => ({ data: { inRoom: true, status: "PLAYING" } }), {
+    signedIn: true,
+  });
+  const t = h.plugin.cloudy.together;
+  assert.equal((await t.accept({ ...room, inviter: "7" })).id, "");
+  assert.deepEqual(await t.status({}), { status: "PLAYING" });
+  await assert.rejects(t.create({}), { code: "unavailable" });
+});
+
+test("replace sends empty arrays for null Go slices", async () => {
+  const h = await harness(
+    ({ params }) => {
+      const list = JSON.parse(String(params.playlistParam));
+      assert.deepEqual(list.displayList, []);
+      assert.deepEqual(list.randomList, []);
+      assert.deepEqual(list.version, []);
+      return { data: { success: true } };
+    },
+    { signedIn: true },
+  );
+  await h.plugin.cloudy.together.replace({
+    ...room,
+    list: { mode: "RANDOM", display: null, random: null, versions: null },
+  });
+  assert.equal(h.calls.length, 1);
+});
+
+test("sync preserves unfamiliar playback commands", async () => {
+  const h = await harness(
+    () => ({
+      data: { playCommand: { userId: 7, targetSongId: 9, serverSeq: 1, commandType: "RESUME" } },
+    }),
+    { signedIn: true },
+  );
+  const { command } = await h.plugin.cloudy.together.sync(room);
+  assert.equal(command?.type, "RESUME");
+  assert.equal(command?.song, "9");
 });
 
 test("recognition omits absent starts, credentials and cookies and rejects PCM-only calls", async () => {
