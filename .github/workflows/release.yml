@@ -32,6 +32,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: git diff --exit-code
+      # cloudy.sig makes Cloudy install the plugin as official, with its
+      # claims (the 1.x session it takes over).
+      - name: Sign the release
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: pnpm sign
       - name: Read release version
         id: version
         run: jq -r '"tag=v" + .version' package.json >> "$GITHUB_OUTPUT"
@@ -77,5 +83,5 @@ jobs:
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
-          gh release create "$RELEASE_TAG" dist/release/*.zip dist/release/*.sha256 \
+          gh release create "$RELEASE_TAG" dist/release/*.zip dist/release/*.sha256 dist/release/cloudy.sig \
             --draft --generate-notes --target "$RELEASE_COMMIT"
