@@ -113,6 +113,7 @@ export function toTrack(t: ServiceSong, privilege = t.privilege) {
     thread: episodeId ? "A_DJ_1_" + episodeId : "R_SO_4_" + t.id,
     explicit: !!(BigInt(t.mark || 0) & 1048576n),
     unavailable,
+    takenDown: (p && p.st < 0) || undefined,
     badges,
     no: position(t.no),
     disc: position(t.cd),

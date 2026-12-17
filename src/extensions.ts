@@ -15,7 +15,7 @@ import { userPlaylists, playlistEdit, writeSongs } from "./playlists.js";
 import { artistAlbums, allFollowedArtists } from "./catalog.js";
 import { show } from "./podcasts.js";
 import { details, hydrate } from "./tracks.js";
-import { id } from "./utils.js";
+import { id, refused } from "./utils.js";
 import { social, listening, drive, scrobble } from "./activity.js";
 import { songInfo } from "./wiki.js";
 import type { ByID, Cookies } from "./types.js";
@@ -324,7 +324,13 @@ const library = {
       String,
     );
   },
-  details: ({ ids }: IDs) => details(ids),
+  // A song whose privilege didn't come back had its access unchecked.
+  details: async ({ ids }: IDs) =>
+    (await details(ids)).map((t) => ({
+      ...t,
+      availabilityUnknown: t.extra?.privilege ? undefined : (true as const),
+    })),
+
   async artistSongs({ id, limit, offset }: ByID & Page) {
     const r = await web<{ songs: ServiceSong[]; total: number; more: boolean }>(
         "/api/v1/artist/songs",
@@ -363,12 +369,14 @@ const threads = {
     const { comment } = await eapi<{ comment: ServiceComment }>("/api/resource/comments/add", {
       threadId: thread,
       content: text,
-    });
+    }).catch((e) => refused(e, true));
     if (!comment) throw Error("Comment not returned");
     return toComment(comment);
   },
   async delete({ thread, id }: Thread & ByID) {
-    await eapi("/api/resource/comments/delete", { threadId: thread, commentId: id });
+    await eapi("/api/resource/comments/delete", { threadId: thread, commentId: id }).catch((e) =>
+      refused(e, true),
+    );
   },
   async like({ thread, id, on }: Thread & ByID & { on: boolean }) {
     await eapi("/api/v1/comment/" + (on ? "like" : "unlike"), { threadId: thread, commentId: id });

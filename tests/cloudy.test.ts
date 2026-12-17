@@ -79,6 +79,7 @@ test("int64 IDs survive raw responses, request arrays, privilege joining and esc
     thread: "R_SO_4_" + big,
     explicit: true,
     unavailable: true,
+    takenDown: undefined,
     badges: ["vip", "preview"],
     no: 1,
     disc: 2,
@@ -96,6 +97,7 @@ test("int64 IDs survive raw responses, request arrays, privilege joining and esc
   assert.equal(c.unavailable, false);
   assert.deepEqual(b.badges, ["paid"]);
   assert.deepEqual(c.badges, ["vip", "cloud"]);
+  assert.equal(b.takenDown, true);
 });
 test("NCBL matches the Go client's ncbl-node sample a byte for byte", async () => {
   const v = JSON.parse(await fixture("ncbl"));
