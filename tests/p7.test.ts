@@ -64,6 +64,7 @@ test("message history preserves embedded int64 IDs and only claims usable covera
   assert.equal(first.items[0].media?.coverUrl, "https://p1.music.126.net/song.jpg");
   assert.equal(first.items[1].sticker?.id, big);
   assert.equal(first.items[1].id, "");
+  assert.ok(first.items.every((item) => !("echoText" in item)));
   const second = await messages.history({ user: big, before: 30 });
   assert.equal(second.items[1].key, first.items[1].key);
   assert.equal(second.exhausted, false);
@@ -423,4 +424,69 @@ test("cloud cancellation while the host is streaming prevents info and publicati
   transfer.resolve({ status: 200 });
   await rejected;
   assert.equal(h.calls.length, 3);
+});
+
+test("only plain history echoes the original send body", async () => {
+  const msgs = [{ type: 6, msg: "  hello " }, { type: 99, msg: "hello" }, { title: "hello" }];
+  const h = await harness(() => ({ msgs: msgs.map((msg) => ({ msg, time: 10 })) }), {
+    signedIn: true,
+  });
+  const page = await h.plugin.cloudy.messages.history({ user: big });
+  assert.deepEqual(
+    page.items.map((m) => m.echoText),
+    ["  hello ", undefined, undefined],
+  );
+});
+
+test("emoji groups are explicit on classic markers", async () => {
+  const h = await harness(() => assert.fail("emoji lookup should be local"));
+  const items = await h.plugin.cloudy.messages.emoji();
+  assert.ok(items.some((item) => item.marker === "[大笑]" && "classic" in item));
+  assert.ok(items.some((item) => item.marker === "[多多大笑]" && !("classic" in item)));
+});
+
+test("short invitations follow only approved anonymous hops", async () => {
+  const text = "https://163cn.tv/a";
+  const link = "https://st.music.163.com/listen-together/share/?roomId=r&inviterId=7";
+  for (const target of [link, text, "http://163cn.tv/b", "https://evil.example/x"]) {
+    const h = await harness(({ options }) => {
+      assert.equal(options.redirect, "manual");
+      assert.equal(options.credentials, "omit");
+      return new Response(null, { status: 302, headers: { location: target } });
+    });
+    const result = h.plugin.cloudy.together.parse({ text });
+    if (target === link) assert.deepEqual(await result, { room: "r", inviter: "7" });
+    else await assert.rejects(result, { code: "unavailable" });
+    assert.equal(h.calls.length, target === text ? 3 : 1);
+  }
+});
+
+test("a lost publish response triggers one cloud read and no second publish", async () => {
+  for (const found of [true, false]) {
+    const h = await harness(
+      ({ path }) => {
+        switch (path) {
+          case "/api/cloud/upload/check":
+            return { songId: "0", needUpload: false };
+          case "/api/nos/token/alloc":
+            return { result: { resourceId: big } };
+          case "/api/upload/cloud/info/v2":
+            return { songId: big };
+          case "/api/cloud/pub/v2":
+            throw Error("lost response");
+          case "/api/v1/cloud/get":
+            return { data: [{ songId: found ? big : "8" }] };
+        }
+      },
+      {
+        signedIn: true,
+        upload: { info: async () => fileInfo, post: async () => assert.fail("unexpected post") },
+      },
+    );
+    const result = h.plugin.cloudy.cloud.upload(file);
+    if (found) assert.equal(await result, big);
+    else await assert.rejects(result, { code: "publishPending" });
+    assert.equal(h.calls.filter((c) => c.path === "/api/cloud/pub/v2").length, 1);
+    assert.equal(h.calls.at(-1)?.path, "/api/v1/cloud/get");
+  }
 });
