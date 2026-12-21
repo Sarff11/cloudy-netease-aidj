@@ -101,10 +101,22 @@ under the plugin's name:
 ]
 ```
 
-- `type` is `text` (the default), `password`, `boolean` or `select`. An
-  unknown type shows as text. Values are strings: a boolean is `"true"` or
-  `"false"`, a select is the chosen option's `value`.
-- `label`, `help` and options' `label` go through the plugin's locales.
+- `type` is `text` (the default), `password`, `boolean`, `select`, `file` or
+  `action`. An unknown type shows as text. Values are strings: a boolean is
+  `"true"` or `"false"`, a select is the chosen option's `value`.
+- `file` has the listener pick a file, of the endings in `accept` if given
+  (`[".js", ".json"]`). The plugin has to export `setSetting`, which gets
+  `{key, value, file: {name, content}}`: the content is UTF-8 text of up to
+  4 MB, a byte order mark left out. Keep what you need of it (the `files`
+  service), as Cloudy keeps only the name, as the setting's value. Throw to
+  refuse the file. Taking it out again calls `setSetting` with an empty
+  `value` and no `file`.
+- `action` is a button, saying `button` (执行 without it), for what isn't a
+  value, such as a speed test. It calls the plugin's export `action({key,
+signal})`; a string it answers is shown to the listener, and so is the
+  message of what it throws. It has 2 minutes, and holds up no other call.
+- `label`, `help`, `button` and options' `label` go through the plugin's
+  locales.
 - `link`, if any, adds a button that opens where to get the value.
 - `page` is one of `playback` (播放), `nowPlaying` (播放页), `lyrics` (歌词),
   `appearance` (外观), `home` (首页与侧栏), `storage` (下载与缓存) and
@@ -125,6 +137,54 @@ status affects claims only. Changing the main script, the process list
 or a matched helper requires a fresh grant. Reinstalling a local package
 keeps settings but starts with fresh credentials and no process grant.
 Helpers start in the data directory.
+
+### Hosts only the listener knows
+
+`permissions.network` takes `{setting:key}` beside hosts: those named by the
+plugin's own `text` setting of that key, such as the listener's server, or
+where a script they brought goes.
+
+```json
+"settings": [{ "key": "server", "label": "服务器地址" }],
+"permissions": { "network": ["{setting:server}"] },
+"requestHeaders": [{ "hosts": ["{setting:server}"], "headers": { "Cookie": "token={storage:token}" } }]
+```
+
+The value is an address or a host, or several with commas, spaces or lines
+between them; `*` in it counts for nothing. A change works from the next
+request. Only the listener writes settings, so a plugin can't widen its own
+permission. The install dialog says 「你在“服务器地址”里填写的地址」 in place
+of a host. Ask for this rather than for `*`.
+
+### Signing in
+
+A plugin that exports `signIn` has an account on its page in 设置 › 插件: who
+is signed in, as `account` says, with 登录 or (with `signOut`) 退出登录. Don't
+make settings for these. Cloudy asks `account` again after either, when the
+page opens, and when the plugin calls `host.emit("accountChanged")` (with
+`emit` in `services`), as when a session expired.
+
+`signIn({signal})` runs for up to 10 minutes while a dialog shows what
+`host.signInPrompt` was given last:
+
+- `qr` is text Cloudy makes a QR code of; `qrImage`, for a service that
+  answers a picture of one, is a PNG or JPEG in base64, or a `data:` URL of
+  it, up to 512 KB and from 21 to 1024 pixels a side.
+- `text` says what to do, or how it's going.
+- `scanned: true`, with `name` and `avatar` if known, once someone scanned
+  it. A new `qr` or `qrImage` starts over.
+
+Answer the `Account`. Throw `setup` with a message when a setting is missing:
+the message shows in the dialog. Closing the dialog aborts `signal`: pass it
+to `fetch` and stop polling.
+
+`host.webSignIn({url, cookiesOf, until, userAgent})` shows a page in a window
+with nobody signed in, and forgets the page's cookies and storage after, so
+the listener can pick another account each time.
+
+`fetch(url, {redirect: "manual"})` answers a redirect as it is: read
+`headers.get("location")` and `headers.getSetCookie()`. Every hop has to be a
+host of the network permission.
 
 ## The calls
 
@@ -180,6 +240,38 @@ These are mygo-music's, with the same names and parameters.
 
 Cloudy doesn't play remote sources (`playback: "remote"`, the `remote*`
 exports): such a plugin installs, and says it can't play.
+
+### What a source must do, and what it may
+
+The exports above come in two layers.
+
+**Must**: `search` and `stream`. Without both, the source's songs can't be found or played. A lyrics-only plugin (kept only for matching) is the exception: it needs `search` and `lyrics`.
+
+**May**: everything else, the account (`signIn`, `account`, `signOut`), playlists, liked songs, comments and stations included. Cloudy tells what a plugin does by what it exports: what it doesn't, Cloudy shows no button or page for, without an error. So leave out a function rather than export one that only throws "unsupported".
+
+### Being the main source
+
+In the login window, the listener may make a source they are signed in to the main source. Its account is Cloudy's: the sidebar's playlists, the hearts, the home page and search start there. There is one main source at a time, NetEase's unless chosen otherwise.
+
+To be one, a plugin must export:
+
+| Export              | For                                                        |
+| ------------------- | ---------------------------------------------------------- |
+| `signIn`, `account` | signing in, and saying who is                              |
+| `playlists`         | the sidebar's playlists                                    |
+| `liked`             | the hearts: Cloudy reads it page by page, up to 5000 songs |
+
+It should also export:
+
+- `signOut`: without it, the login window has no way to sign out.
+- `isLiked`, `like`: hearts in the lists, and giving them.
+- `createPlaylist`, `addToPlaylist`, `removeFromPlaylist`: 添加到歌单.
+
+With the `cloudy.library` extension, Cloudy uses its `userPlaylists` and `likedIds` first.
+
+Daily picks, personal FM, messages, listening together, the cloud drive and song recognition are there only where the plugin has their Cloudy extensions; a main source without them hides them.
+
+As the main source changes, Cloudy asks the new one's `account` and loads its playlists and hearts. The old one stays signed in, its account still in the login window. A main source turned off or removed leaves NetEase's.
 
 ### Cloudy's extensions
 
@@ -367,7 +459,9 @@ Cloudy adds these, each only to a plugin that names it in `services`:
 | `emit`            | `host.emit(topic, data)` queues a topic and JSON value for ordered delivery. A full queue drops new events.                                                                                                                                                                                                        |
 
 Declare `minVersion` for the first Cloudy release supporting any new service
-the plugin requires. The fingerprint service accepts at most 16 seconds of
+the plugin requires. `file` and `action` settings, `{setting:key}` in
+`permissions.network`, `qrImage`, `scanned` and the account on the plugin's
+page came after 1.5.5-preview.4. The fingerprint service accepts at most 16 seconds of
 finite mono samples at 8 to 192 kHz and computes one clip at a time per plugin.
 
 The upload handle is revoked when the call ends. It refers to a regular
