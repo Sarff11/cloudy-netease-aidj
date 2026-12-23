@@ -1,0 +1,164 @@
+// SPDX-FileCopyrightText: 2026 Cloudy contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { harness, songDetails } from "./harness.ts";
+
+const DOUHUA_TIMBRE = {
+  data: {
+    timbreOptionsInfos: [
+      { name: "豆花", timbreKey: "F793-C2", defaultAudio: true },
+      { name: "星尘", timbreKey: "M791-C2", defaultAudio: false },
+    ],
+  },
+};
+
+test("companion.verify validates authentic Douhua timbre and rejects substitutes", async () => {
+  const ok = await harness(
+    ({ path, url, params, options }) => {
+      if (path === "/api/aidj/audio/timbre/get") {
+        assert.equal(url.host, "interface3.music.163.com");
+        assert.equal((params.header as Record<string, string>).os, "android");
+        assert.equal((params.header as Record<string, string>).appver, "9.3.50");
+        assert.match(options.headers["User-Agent"], /9\.3\.50/);
+        return DOUHUA_TIMBRE;
+      }
+    },
+    { signedIn: true },
+  );
+  assert.deepEqual(await ok.plugin.cloudy.companion.verify(), { voice: "F793-C2", name: "豆花" });
+
+  // Missing Douhua voice must refuse rather than substitute.
+  const missing = await harness(
+    ({ path }) => {
+      if (path === "/api/aidj/audio/timbre/get") {
+        return { data: { timbreOptionsInfos: [{ name: "星尘", timbreKey: "M791-C2" }] } };
+      }
+    },
+    { signedIn: true },
+  );
+  await assert.rejects(missing.plugin.cloudy.companion.verify(), /不会用其他音色替代/);
+
+  // Changed Douhua timbreKey must refuse.
+  const changed = await harness(
+    ({ path }) => {
+      if (path === "/api/aidj/audio/timbre/get") {
+        return { data: { timbreOptionsInfos: [{ name: "豆花", timbreKey: "F999-X9" }] } };
+      }
+    },
+    { signedIn: true },
+  );
+  await assert.rejects(changed.plugin.cloudy.companion.verify(), /音色标识已变化/);
+});
+
+test("companion.intros parses multi-clip audioMapping, filters untrusted voices/URLs, and clears cache on signOut", async () => {
+  let timbreCalls = 0;
+  const h = await harness(
+    ({ path, params }) => {
+      if (path === "/api/logout") return {};
+      if (path === "/api/aidj/audio/timbre/get") {
+        timbreCalls++;
+        return DOUHUA_TIMBRE;
+      }
+      if (path === "/api/aidj/audio/rcmd/info") {
+        assert.equal(params.timbreKey, "F793-C2");
+        assert.equal(params.songIds, "101,102,103");
+        return {
+          data: {
+            audioMapping: {
+              "101": {
+                type: "audio",
+                value: {
+                  audioList: [
+                    {
+                      audioUrl: "http://aidj.music.126.net/a1.mp3",
+                      timbreKey: "F793-C2",
+                      duration: 3.5,
+                      gain: -4.2,
+                    },
+                    {
+                      audioUrl: "https://aidj.music.163.com/a2.mp3",
+                      timbreKey: "F793-C2",
+                      duration: 2.0,
+                      gain: -3.5,
+                    },
+                  ],
+                },
+              },
+              // Wrong timbre must be dropped completely.
+              "102": {
+                type: "audio",
+                value: {
+                  audioList: [
+                    {
+                      audioUrl: "https://aidj.music.126.net/wrong.mp3",
+                      timbreKey: "M791-C2",
+                      duration: 4.0,
+                    },
+                  ],
+                },
+              },
+              // Untrusted host must be dropped completely.
+              "103": {
+                type: "audio",
+                value: {
+                  audioList: [
+                    {
+                      audioUrl: "https://evil.example.com/spoof.mp3",
+                      timbreKey: "F793-C2",
+                      duration: 4.0,
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        };
+      }
+    },
+    { signedIn: true },
+  );
+
+  const got = await h.plugin.cloudy.companion.intros({ ids: ["101", "102", "103", "101", "bad"] });
+  assert.deepEqual(Object.keys(got), ["101"]);
+  assert.deepEqual(got["101"], {
+    audioUrl: "https://aidj.music.126.net/a1.mp3",
+    voice: "F793-C2",
+    durationMs: 5500,
+    gainDb: -4.2,
+    clips: [
+      { audioUrl: "https://aidj.music.126.net/a1.mp3", durationMs: 3500, gainDb: -4.2 },
+      { audioUrl: "https://aidj.music.163.com/a2.mp3", durationMs: 2000, gainDb: -3.5 },
+    ],
+  });
+  assert.equal(timbreCalls, 1);
+
+  // Second call reuses the 15-minute timbre cache.
+  await h.plugin.cloudy.companion.intros({ ids: ["101", "102", "103"] });
+  assert.equal(timbreCalls, 1);
+
+  // Signing out invalidates the cached timbre and requires sign-in again.
+  await h.plugin.signOut();
+  await assert.rejects(h.plugin.cloudy.companion.intros({ ids: ["101"] }), { code: "signIn" });
+});
+
+test("cloudy.radio.fm forwards SCENE_RCMD subMode to NetEase", async () => {
+  const h = await harness(
+    ({ path, params }) => {
+      if (path === "/api/v1/radio/get") {
+        assert.equal(params.mode, "SCENE_RCMD");
+        assert.equal(params.subMode, "NIGHT_EMO");
+        assert.equal(params.limit, 3);
+        return { data: [{ id: 501 }, { id: 502 }] };
+      }
+      if (path === "/api/v3/song/detail") return songDetails(params);
+    },
+    { signedIn: true },
+  );
+  const tracks = await h.plugin.cloudy.radio.fm({ mode: "SCENE_RCMD:NIGHT_EMO" });
+  assert.deepEqual(
+    tracks.map((t) => t.id),
+    ["501", "502"],
+  );
+});

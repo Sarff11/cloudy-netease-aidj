@@ -77,6 +77,7 @@ test("bundle is standalone, preserves exports, metadata, locales and permissions
     "clientlog3.music.163.com",
     "ac.dun.163yun.com",
     "interface.music.163.com",
+    "interface3.music.163.com",
     "wanproxy.127.net",
     "nosup-hz1.127.net",
   ]);

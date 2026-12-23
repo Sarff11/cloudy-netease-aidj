@@ -124,7 +124,8 @@ function data(p: Play, ms: number, seconds?: number, ended = false) {
   };
 }
 async function send(play: Play, seconds?: number, ended?: boolean) {
-  if (play.track.source !== "netease") throw Error("Wrong source");
+  if (play.track.source !== "netease" && play.track.source !== "netease-aidj")
+    throw Error("Wrong source");
   const c = load("cookies", {}),
     ms = Date.now();
   if (!c.MUSIC_U) throw Error("sign in first");

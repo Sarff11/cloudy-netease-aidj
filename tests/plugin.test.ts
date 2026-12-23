@@ -523,6 +523,7 @@ test("manifest loads a portable entry with only required network permissions", a
     "clientlog3.music.163.com",
     "ac.dun.163yun.com",
     "interface.music.163.com",
+    "interface3.music.163.com",
     "wanproxy.127.net",
     "nosup-hz1.127.net",
   ]);

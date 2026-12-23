@@ -1,6 +1,6 @@
 {
-  "id": "netease",
-  "name": "网易云音乐",
+  "id": "netease-aidj",
+  "name": "网易云音乐 · 私人DJ",
   "version": "0.1.2",
   "minAppVersion": "0.1.20",
   "main": "index.js",
@@ -13,6 +13,7 @@
       "clientlog3.music.163.com",
       "ac.dun.163yun.com",
       "interface.music.163.com",
+      "interface3.music.163.com",
       "wanproxy.127.net",
       "nosup-hz1.127.net"
     ]
@@ -62,7 +63,8 @@
       "download": 1,
       "messages": 1,
       "together": 1,
-      "recognize": 1
+      "recognize": 1,
+      "companion": 1
     },
     "qualities": [
       {
@@ -108,7 +110,6 @@
         }
       }
     ],
-    "services": ["secrets", "fingerprintNCM1", "upload"],
-    "claims": "netease"
+    "services": ["secrets", "fingerprintNCM1", "upload"]
   }
 }

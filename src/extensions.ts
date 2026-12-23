@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Cloudy contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { companion } from "./aidj.js";
 import { messages } from "./messages.js";
 import { recognize } from "./recognize.js";
 import { together } from "./together.js";
@@ -248,10 +249,15 @@ const discover = {
 };
 export const radio = {
   async fm({ mode = "" }: { mode?: string } = {}) {
+    const params: Record<string, string | number> = { mode, limit: 3 };
+    if (mode.startsWith("SCENE_RCMD:")) {
+      params.mode = "SCENE_RCMD";
+      params.subMode = mode.slice("SCENE_RCMD:".length);
+    }
     return details(
-      (
-        (await eapi<{ data: ServiceSong[] }>("/api/v1/radio/get", { mode, limit: 3 })).data || []
-      ).map((t) => t.id),
+      ((await eapi<{ data: ServiceSong[] }>("/api/v1/radio/get", params)).data || []).map(
+        (t) => t.id,
+      ),
     );
   },
   async trash({ id }: ByID) {
@@ -435,4 +441,5 @@ export const cloudy = {
   scrobble,
   listening,
   download: { stream },
+  companion,
 };
