@@ -171,24 +171,27 @@ interface Workflow {
       if?: string;
       needs?: string;
       permissions?: Record<string, string>;
-      steps: { uses?: string; run?: string; with?: Record<string, unknown> }[];
+      steps: {
+        uses?: string;
+        run?: string;
+        env?: Record<string, string>;
+        with?: Record<string, unknown>;
+      }[];
     }
   >;
 }
-test("workflows are pinned, use pnpm and only the manual draft job can write", async () => {
-  const ci = parse(await readFile(resolve(root, ".github/workflows/ci.yml"), "utf8")) as Workflow;
-  const release = parse(
-    await readFile(resolve(root, ".github/workflows/release.yml"), "utf8"),
-  ) as Workflow;
-  assert.deepEqual(Object.keys(release.on), ["workflow_dispatch"]);
+const readWorkflow = async (name: string) =>
+  parse(await readFile(resolve(root, ".github/workflows", name), "utf8")) as Workflow;
+const runs = (job: Workflow["jobs"][string]) => job.steps.map((step) => step.run || "").join("\n");
+test("workflows are pinned, use pnpm and only the release jobs can write", async () => {
+  const ci = await readWorkflow("ci.yml");
+  const release = await readWorkflow("release.yml");
+  const sync = await readWorkflow("sync-upstream.yml");
   assert.equal(ci.permissions.contents, "read");
   assert.equal(release.permissions.contents, "read");
-  assert.equal(release.jobs.build.if, "github.ref == 'refs/heads/main'");
-  assert.equal(release.jobs.draft.needs, "build");
-  assert.equal(release.jobs.draft.permissions?.contents, "write");
-  assert.equal(release.concurrency?.["cancel-in-progress"], false);
+  assert.equal(sync.permissions.contents, "read");
   assert.ok(!ci.jobs.check.permissions && !release.jobs.build.permissions);
-  for (const workflow of [ci, release]) {
+  for (const workflow of [ci, release, sync]) {
     for (const job of Object.values(workflow.jobs)) {
       for (const step of job.steps) {
         if (step.uses) assert.match(step.uses, /^[\w/-]+@[a-f0-9]{40}$/);
@@ -198,12 +201,39 @@ test("workflows are pinned, use pnpm and only the manual draft job can write", a
       }
     }
   }
+});
+test("release publishes the verified ZIP on a version tag or by hand", async () => {
+  const release = await readWorkflow("release.yml");
+  assert.deepEqual(Object.keys(release.on).sort(), ["push", "workflow_dispatch"]);
+  assert.deepEqual((release.on.push as { tags: string[] }).tags, ["v[0-9]+.[0-9]+.[0-9]+"]);
+  assert.equal(release.concurrency?.["cancel-in-progress"], false);
+  assert.equal(release.jobs.publish.needs, "build");
+  assert.equal(release.jobs.publish.permissions?.contents, "write");
   assert.ok(release.jobs.build.steps.some((step) => step.run === "pnpm install --frozen-lockfile"));
-  assert.ok(release.jobs.draft.steps.every((step) => !step.run?.includes("install")));
-  const commands = release.jobs.draft.steps.map((step) => step.run || "").join("\n");
+  assert.ok(release.jobs.publish.steps.every((step) => !step.run?.includes("install")));
+  const commands = runs(release.jobs.publish);
   assert.match(commands, /sha256sum --check/);
   assert.match(commands, /git rev-parse --verify/);
-  assert.match(commands, /gh release create "\$RELEASE_TAG"/);
-  assert.match(commands, /--draft --generate-notes --target "\$RELEASE_COMMIT"/);
-  assert.doesNotMatch(commands, /scripts\/release|gh release (?:edit|delete|upload)/);
+  assert.match(commands, /gh release create "\$RELEASE_TAG" "\$\{files\[@\]\}"/);
+  assert.match(commands, /files=\(dist\/release\/\*\.zip dist\/release\/\*\.sha256\)/);
+  assert.match(commands, /already published/);
+  const everything = runs(release.jobs.build) + commands;
+  assert.doesNotMatch(everything, /cloudy\.sig|pnpm sign|MYGO_UPDATER_PRIVATE_KEY/);
+});
+test("upstream sync takes its inputs from env and checks before it pushes", async () => {
+  const sync = await readWorkflow("sync-upstream.yml");
+  assert.deepEqual(Object.keys(sync.on).sort(), ["schedule", "workflow_dispatch"]);
+  assert.equal(sync.concurrency?.["cancel-in-progress"], false);
+  const { sync: job } = sync.jobs;
+  assert.equal(job.permissions?.contents, "write");
+  assert.ok(
+    job.steps.some((step) => step.env?.TARGET_REF === "${{ github.event.inputs.target_ref }}"),
+  );
+  for (const step of job.steps) assert.doesNotMatch(step.run || "", /\$\{\{/);
+  const commands = runs(job);
+  assert.match(commands, /pnpm install --frozen-lockfile/);
+  assert.match(commands, /pnpm check/);
+  assert.ok(commands.indexOf("pnpm check") < commands.indexOf("git push origin HEAD:main"));
+  assert.match(commands, /\.id = "netease-aidj"/);
+  assert.match(commands, /del\(\.cloudy\.claims\)/);
 });

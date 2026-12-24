@@ -1,19 +1,30 @@
-name: Draft Release
+name: Release
 
+# Pushing a vX.Y.Z tag, or running this by hand on main, checks the plugin,
+# builds its ZIP and publishes it as a GitHub release, which Cloudy installs
+# from. By hand, "draft" leaves the release unpublished for review.
 on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
+    inputs:
+      draft:
+        description: "Create a draft release for review instead of publishing immediately"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # Queue releases rather than interrupting an upload in progress.
 concurrency:
-  group: draft-release
+  group: release
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -32,15 +43,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: git diff --exit-code
-      # cloudy.sig makes Cloudy install the plugin as official, with its
-      # claims (the 1.x session it takes over).
-      - name: Sign the release
-        env:
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: pnpm sign
-      - name: Read release version
+      - name: Verify version and tag
         id: version
-        run: jq -r '"tag=v" + .version' package.json >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          ver="$(jq -r .version package.json)"
+          test "$ver" = "$(jq -r .version plugin.json)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$ver" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $ver" >&2
+            exit 1
+          fi
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ github.sha }}
@@ -48,7 +61,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  draft:
+  publish:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -77,11 +90,35 @@ jobs:
       - name: Verify archives
         working-directory: dist/release
         run: sha256sum --check ./*.sha256
-      - name: Create draft release for review
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
           RELEASE_COMMIT: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRAFT_INPUT: ${{ github.event.inputs.draft }}
         run: |
-          gh release create "$RELEASE_TAG" dist/release/*.zip dist/release/*.sha256 dist/release/cloudy.sig \
-            --draft --generate-notes --target "$RELEASE_COMMIT"
+          set -euo pipefail
+          files=(dist/release/*.zip dist/release/*.sha256)
+          draft=false
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRAFT_INPUT" = "true" ]; then
+            draft=true
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if [ "$(gh release view "$RELEASE_TAG" --json isDraft -q .isDraft)" != "true" ]; then
+              echo "Release $RELEASE_TAG is already published" >&2
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+            if [ "$draft" = "false" ]; then
+              gh release edit "$RELEASE_TAG" --draft=false --latest
+            fi
+          elif [ "$draft" = "true" ]; then
+            gh release create "$RELEASE_TAG" "${files[@]}" \
+              --title "网易云音乐 · 私人DJ $RELEASE_TAG" --generate-notes \
+              --target "$RELEASE_COMMIT" --draft
+          else
+            gh release create "$RELEASE_TAG" "${files[@]}" \
+              --title "网易云音乐 · 私人DJ $RELEASE_TAG" --generate-notes \
+              --target "$RELEASE_COMMIT" --latest
+          fi

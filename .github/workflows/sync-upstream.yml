@@ -1,0 +1,199 @@
+name: Sync Upstream
+
+# Merges nya-owo/cloudy-netease into this plugin while keeping its own
+# identity (netease-aidj, the Private DJ companion), checks the result, and
+# publishes a release when the merge brought a new version.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Optional upstream branch or tag to merge (default: main)"
+        required: false
+        default: ""
+      publish_release:
+        description: "Tag and publish a new GitHub release if upstream bumped the version"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+      - name: Fetch upstream nya-owo/cloudy-netease
+        id: fetch
+        env:
+          TARGET_REF: ${{ github.event.inputs.target_ref }}
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/nya-owo/cloudy-netease.git || git remote set-url upstream https://github.com/nya-owo/cloudy-netease.git
+          # Upstream tags live in their own namespace so they never collide with this fork's release tags.
+          git fetch upstream --no-tags --prune '+refs/heads/main:refs/remotes/upstream/main' '+refs/tags/v*:refs/upstream-tags/v*'
+          target="${TARGET_REF:-main}"
+          if git rev-parse --verify "refs/upstream-tags/$target" >/dev/null 2>&1; then
+            merge_ref="refs/upstream-tags/$target"
+          elif git rev-parse --verify "refs/remotes/upstream/$target" >/dev/null 2>&1; then
+            merge_ref="refs/remotes/upstream/$target"
+          else
+            merge_ref="$target"
+          fi
+          {
+            echo "target=$target"
+            echo "merge_ref=$merge_ref"
+            echo "old_version=$(jq -r .version package.json)"
+          } >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$merge_ref" HEAD; then
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date with $target"
+          else
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+            echo "New upstream target found: $target ($merge_ref)"
+          fi
+      - name: Merge upstream while preserving fork plugin identity
+        if: steps.fetch.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ steps.fetch.outputs.target }}
+          MERGE_REF: ${{ steps.fetch.outputs.merge_ref }}
+          OLD_VERSION: ${{ steps.fetch.outputs.old_version }}
+        run: |
+          set -euo pipefail
+          cp README.md "$RUNNER_TEMP/fork-readme.md"
+          cp .github/workflows/release.yml "$RUNNER_TEMP/fork-release.yml"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          open_issue() {
+            title="$1"
+            body="$2"
+            if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" || true
+            fi
+          }
+
+          if ! git merge --no-edit "$MERGE_REF"; then
+            unresolved=""
+            for f in $(git diff --name-only --diff-filter=U); do
+              case "$f" in
+                package.json|plugin.json)
+                  git checkout --theirs "$f"
+                  git add "$f"
+                  ;;
+                README.md)
+                  cp "$RUNNER_TEMP/fork-readme.md" README.md
+                  git add README.md
+                  ;;
+                .github/workflows/release.yml)
+                  cp "$RUNNER_TEMP/fork-release.yml" .github/workflows/release.yml
+                  git add .github/workflows/release.yml
+                  ;;
+                *)
+                  unresolved="${unresolved}${f}"$'\n'
+                  ;;
+              esac
+            done
+            if [ -n "$unresolved" ]; then
+              git merge --abort || true
+              open_issue "Upstream sync conflict: $TARGET" "Automatic merge of upstream \`$TARGET\` hit conflicts in:"$'\n\n```\n'"${unresolved}"$'```\n\n'"Run: \`git fetch upstream && git merge $MERGE_REF\` locally and resolve them."
+              exit 1
+            fi
+          fi
+
+          # Re-assert the fork's identity after any merge, clean or resolved.
+          merged_ver="$(jq -r .version package.json)"
+          final_ver="$(printf '%s\n%s\n' "$OLD_VERSION" "$merged_ver" | sort -V | tail -n1)"
+          jq --arg v "$final_ver" '.name = "cloudy-netease-aidj" | .version = $v' package.json > "$RUNNER_TEMP/package.json"
+          mv "$RUNNER_TEMP/package.json" package.json
+          jq --arg v "$final_ver" '
+            .id = "netease-aidj"
+            | .name = "网易云音乐 · 私人DJ"
+            | .version = $v
+            | del(.cloudy.claims)
+            | .cloudy.extensions.companion = 1
+            | if (.permissions.network | index("interface3.music.163.com")) then .
+              elif (.permissions.network | index("interface.music.163.com")) then
+                .permissions.network |= (index("interface.music.163.com") as $i | .[:$i+1] + ["interface3.music.163.com"] + .[$i+1:])
+              else .permissions.network += ["interface3.music.163.com"] end
+          ' plugin.json > "$RUNNER_TEMP/plugin.json"
+          mv "$RUNNER_TEMP/plugin.json" plugin.json
+          cp "$RUNNER_TEMP/fork-readme.md" README.md
+          cp "$RUNNER_TEMP/fork-release.yml" .github/workflows/release.yml
+          git add -A package.json plugin.json README.md .github/workflows/release.yml
+          if [ -f .git/MERGE_HEAD ]; then
+            git commit --no-edit
+          elif ! git diff --cached --quiet; then
+            git commit -m "chore: keep Private DJ plugin identity after upstream sync"
+          fi
+      - name: Install dependencies, format manifests, and run checks
+        if: steps.fetch.outputs.merged == 'true'
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ steps.fetch.outputs.target }}
+        run: |
+          set -euo pipefail
+          fail() {
+            title="Upstream sync check failed: $TARGET"
+            if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
+                --body "Checks failed after merging upstream \`$TARGET\`: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true
+            fi
+            exit 1
+          }
+          pnpm install --frozen-lockfile || fail
+          pnpm exec prettier --write package.json plugin.json
+          if ! git diff --quiet package.json plugin.json; then
+            git add package.json plugin.json
+            git commit --amend --no-edit
+          fi
+          pnpm check || fail
+          git diff --exit-code || fail
+          echo "new_version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+      - name: Push merged main
+        if: steps.fetch.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:main
+      - name: Publish release if version increased
+        if: steps.fetch.outputs.merged == 'true' && (github.event_name == 'schedule' || github.event.inputs.publish_release == 'true')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_VERSION: ${{ steps.verify.outputs.new_version }}
+        run: |
+          set -euo pipefail
+          tag="v${NEW_VERSION}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists; nothing to publish"
+            exit 0
+          fi
+          (cd dist/release && sha256sum --check ./*.sha256)
+          gh auth setup-git
+          git tag "$tag" HEAD
+          git push origin "refs/tags/$tag"
+          gh release create "$tag" dist/release/*.zip dist/release/*.sha256 \
+            --title "网易云音乐 · 私人DJ $tag" --generate-notes \
+            --target "$(git rev-parse HEAD)" --latest
