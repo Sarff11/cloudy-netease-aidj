@@ -25,6 +25,12 @@
 
 在原版网易云插件网络权限基础上仅新增 `interface3.music.163.com`（用于官方私人DJ 音色核验与前奏解读元数据拉取），无进程执行权限；签名音频 URL 仅在内存中短期使用，不写入插件持久化存储。
 
+## 隐私与数据说明
+
+- 私人 DJ 语音链接与解码后的音频仅保存在内存中，不写入磁盘、插件持久化存储、听歌历史或会话文件；15 分钟音色缓存在退出登录或切换账号时立即清空。
+- 只直连网易云官方接口与可信音频域名（`*.music.126.net`、`*.music.163.com`），没有第三方中转服务器，不收集、不上传任何用户数据。
+- 接口失败时状态码（如 `code=503`）会出现在错误提示中，但不会包含 Cookie 或令牌。
+
 ## 本地构建与测试
 
 需要 Node.js 22+ 与 pnpm 12：
@@ -35,6 +41,10 @@ pnpm run check
 ```
 
 `pnpm run check` 会依次执行 TypeScript 类型检查、ESLint、Prettier 格式检查、构建单文件模块 `dist/plugin/index.js`、全部 223 项插件与工具测试（含 `tests/aidj.test.ts`），以及确定性 ZIP 打包和解包复测，产物位于 `dist/release/`。
+
+### 协议维护
+
+私人 DJ 使用的所有 Android EAPI 参数（`appVer`、请求头、接口路径、批量大小、可信音频域名等）集中在 [`src/constants.ts`](src/constants.ts) 的 `AIDJ_CONFIG`。网易云调整协议时，只需改这一处再发一个版本。
 
 ## 许可
 

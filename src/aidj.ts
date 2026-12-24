@@ -2,23 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { deviceID, request } from "./api.js";
-import {
-  AIDJ_AUDIO_APPVER,
-  AIDJ_AUDIO_UA,
-  AIDJ_EAPI,
-  DOUHUA_NAME,
-  DOUHUA_TIMBRE_KEY,
-  EAPI_KEY,
-} from "./constants.js";
+import { AIDJ_CONFIG, DOUHUA_NAME, DOUHUA_TIMBRE_KEY, EAPI_KEY } from "./constants.js";
 import type { ApiStatus } from "./service-types.js";
 import { load, requireAccount, session, watchSession } from "./session.js";
 import type { Params } from "./types.js";
 import { fail } from "./utils.js";
 import { encodeFields } from "./weapi.js";
 
-const DOUHUA_TIMBRE_CACHE_MS = 15 * 60 * 1000;
-const AIDJ_INTRO_BATCH_SIZE = 8;
-const ALLOWED_AUDIO_HOSTS = ["music.126.net", "music.163.com"];
+const DOUHUA_TIMBRE_CACHE_MS = AIDJ_CONFIG.timbreCacheMs;
+const AIDJ_INTRO_BATCH_SIZE = AIDJ_CONFIG.batchSize;
+const ALLOWED_AUDIO_HOSTS = AIDJ_CONFIG.allowedAudioHosts;
 
 const MSG_AUTH = "请先登录网易云账号，再开启私人DJ";
 const MSG_TIMBRE_UNAVAILABLE = "网易云暂时未能提供音色列表，请稍后重试";
@@ -113,34 +106,44 @@ function parseGainDb(raw: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-async function eapiAndroid<T>(path: string, data: Params = {}): Promise<ApiStatus & T> {
-  requireAccount();
-  const cookies = load("cookies", {});
+// The numeric status code helps tell a protocol change from a network glitch;
+// it carries no cookie or token.
+function withCode(message: string, code: number): string {
+  return Number.isFinite(code) ? `${message}（code=${code}）` : message;
+}
+
+function buildAidjHeader(cookies: Record<string, string>): Record<string, string> {
   const header: Record<string, string> = {
-    osver: "14",
+    osver: AIDJ_CONFIG.osVer,
     deviceId: deviceID(),
-    os: "android",
-    appver: AIDJ_AUDIO_APPVER,
-    versioncode: "140",
-    mobilename: "",
+    os: AIDJ_CONFIG.os,
+    appver: AIDJ_CONFIG.appVer,
+    versioncode: AIDJ_CONFIG.versionCode,
+    mobilename: AIDJ_CONFIG.mobileName,
     buildver: String(Math.floor(Date.now() / 1000)),
-    resolution: "1920x1080",
-    channel: "netease",
+    resolution: AIDJ_CONFIG.resolution,
+    channel: AIDJ_CONFIG.channel,
     requestId: `${Date.now()}_${String(Math.floor(Math.random() * 1000)).padStart(4, "0")}`,
     __csrf: cookies.__csrf || "",
   };
   for (const key of ["MUSIC_U", "NMTID"]) if (cookies[key]) header[key] = cookies[key];
+  return header;
+}
+
+async function eapiAndroid<T>(path: string, data: Params = {}): Promise<ApiStatus & T> {
+  requireAccount();
+  const header = buildAidjHeader(load("cookies", {}));
   const text = encodeFields({ ...data, header, e_r: false });
   const digest = host.crypto.md5(`nobody${path}use${text}md5forencrypt`);
   const plain = `${path}-36cd479b6b5-${text}-36cd479b6b5-${digest}`;
   const params = host.crypto.aesEcbEncrypt(EAPI_KEY, plain).toUpperCase();
   return request<ApiStatus & T>(
-    AIDJ_EAPI + path.replace(/^\/api\//, "/eapi/"),
+    AIDJ_CONFIG.eapiBase + path.replace(/^\/api\//, "/eapi/"),
     {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": AIDJ_AUDIO_UA,
+        "User-Agent": AIDJ_CONFIG.userAgent,
         Cookie: Object.entries(header)
           .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
           .join("; "),
@@ -148,14 +151,14 @@ async function eapiAndroid<T>(path: string, data: Params = {}): Promise<ApiStatu
       body: new URLSearchParams({ params }).toString(),
     },
     session.epoch,
-    15000,
+    AIDJ_CONFIG.requestTimeoutMs,
   );
 }
 
 function verifyTimbrePayload(res: ApiStatus & TimbreResponse): string {
   const code = Number(res?.code);
   if ([301, 302, 401, 403].includes(code)) throw fail("signIn", MSG_AUTH);
-  if (code !== 200) throw fail("unavailable", MSG_TIMBRE_UNAVAILABLE, true);
+  if (code !== 200) throw fail("unavailable", withCode(MSG_TIMBRE_UNAVAILABLE, code), true);
   const options = res.data?.timbreOptionsInfos;
   if (!Array.isArray(options)) throw fail("unavailable", MSG_TIMBRE_UNAVAILABLE, true);
 
@@ -188,7 +191,7 @@ async function ensureDouhuaTimbre(force: boolean): Promise<string> {
     return DOUHUA_TIMBRE_KEY;
   }
   const epoch = session.epoch;
-  const res = await eapiAndroid<TimbreResponse>("/api/aidj/audio/timbre/get", {});
+  const res = await eapiAndroid<TimbreResponse>(AIDJ_CONFIG.timbrePath, {});
   const key = verifyTimbrePayload(res);
   if (epoch === session.epoch) {
     timbreCache = { epoch, musicU, until: Date.now() + DOUHUA_TIMBRE_CACHE_MS };
@@ -199,7 +202,7 @@ async function ensureDouhuaTimbre(force: boolean): Promise<string> {
 function parseAudioMapping(res: ApiStatus & AudioRcmdResponse): Record<string, DJIntroResult> {
   const code = Number(res?.code);
   if ([301, 302, 401, 403].includes(code)) throw fail("signIn", MSG_AUTH);
-  if (code !== 200) throw fail("unavailable", MSG_UNAVAILABLE, true);
+  if (code !== 200) throw fail("unavailable", withCode(MSG_UNAVAILABLE, code), true);
   const mapping = res.data?.audioMapping;
   const out: Record<string, DJIntroResult> = {};
   if (!mapping || typeof mapping !== "object") return out;
@@ -264,11 +267,11 @@ export const companion = {
       const chunk = unique.slice(i, i + AIDJ_INTRO_BATCH_SIZE);
       const extInfo = JSON.stringify({
         noAidjToAidj: false,
-        lastRequestTimestamp: Date.now() - 10 * 60 * 1000,
+        lastRequestTimestamp: Date.now() - AIDJ_CONFIG.lastRequestOffsetMs,
         listenedTs: true,
         fmMode: "DEFAULT",
       });
-      const res = await eapiAndroid<AudioRcmdResponse>("/api/aidj/audio/rcmd/info", {
+      const res = await eapiAndroid<AudioRcmdResponse>(AIDJ_CONFIG.rcmdPath, {
         songIds: chunk.join(","),
         timbreKey: key,
         extInfo,

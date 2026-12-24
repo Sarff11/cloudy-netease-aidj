@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { harness, songDetails } from "./harness.ts";
+import { AIDJ_CONFIG } from "../src/constants.ts";
 
 const DOUHUA_TIMBRE = {
   data: {
@@ -141,6 +142,39 @@ test("companion.intros parses multi-clip audioMapping, filters untrusted voices/
   // Signing out invalidates the cached timbre and requires sign-in again.
   await h.plugin.signOut();
   await assert.rejects(h.plugin.cloudy.companion.intros({ ids: ["101"] }), { code: "signIn" });
+});
+
+test("companion requests follow AIDJ_CONFIG and non-200 answers surface their status code", async () => {
+  const h = await harness(
+    ({ path, params, options }) => {
+      if (path === "/api/aidj/audio/timbre/get") {
+        const header = params.header as Record<string, string>;
+        assert.equal(header.os, AIDJ_CONFIG.os);
+        assert.equal(header.osver, AIDJ_CONFIG.osVer);
+        assert.equal(header.appver, AIDJ_CONFIG.appVer);
+        assert.equal(header.versioncode, AIDJ_CONFIG.versionCode);
+        assert.equal(header.channel, AIDJ_CONFIG.channel);
+        assert.equal(header.resolution, AIDJ_CONFIG.resolution);
+        assert.equal(options.headers["User-Agent"], AIDJ_CONFIG.userAgent);
+        return DOUHUA_TIMBRE;
+      }
+      if (path === "/api/aidj/audio/rcmd/info") return { code: 503 };
+    },
+    { signedIn: true },
+  );
+  assert.deepEqual(await h.plugin.cloudy.companion.verify(), { voice: "F793-C2", name: "豆花" });
+  await assert.rejects(h.plugin.cloudy.companion.intros({ ids: ["101"] }), (error: unknown) => {
+    const e = error as { code?: string; message?: string };
+    return e.code === "unavailable" && /code=503/.test(e.message || "");
+  });
+
+  const down = await harness(
+    ({ path }) => {
+      if (path === "/api/aidj/audio/timbre/get") return { code: 502 };
+    },
+    { signedIn: true },
+  );
+  await assert.rejects(down.plugin.cloudy.companion.verify(), /code=502/);
 });
 
 test("cloudy.radio.fm forwards SCENE_RCMD subMode to NetEase", async () => {

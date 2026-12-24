@@ -13,15 +13,38 @@ export const UA =
 export const EAPI_UA =
   "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.17.204416";
 
-export const AIDJ_EAPI = "https://interface3.music.163.com";
+// Everything that tracks NetEase's Android client for the Private DJ
+// companion lives here: if NetEase changes the protocol, update this object.
+export const AIDJ_CONFIG = {
+  eapiBase: "https://interface3.music.163.com",
+  timbrePath: "/api/aidj/audio/timbre/get",
+  rcmdPath: "/api/aidj/audio/rcmd/info",
+  appVer: "9.3.50",
+  os: "android",
+  osVer: "14",
+  versionCode: "140",
+  mobileName: "",
+  resolution: "1920x1080",
+  channel: "netease",
+  userAgent: "NeteaseMusic/9.3.50(Android 14)",
+  timbreName: "豆花",
+  timbreKey: "F793-C2",
+  timbreCacheMs: 15 * 60 * 1000,
+  batchSize: 8,
+  lastRequestOffsetMs: 30 * 60 * 1000,
+  requestTimeoutMs: 15_000,
+  allowedAudioHosts: ["music.126.net", "music.163.com"] as readonly string[],
+} as const;
 
-export const AIDJ_AUDIO_APPVER = "9.3.50";
+export const AIDJ_EAPI = AIDJ_CONFIG.eapiBase;
 
-export const AIDJ_AUDIO_UA = "NeteaseMusic/9.3.50(Android 14)";
+export const AIDJ_AUDIO_APPVER = AIDJ_CONFIG.appVer;
 
-export const DOUHUA_TIMBRE_KEY = "F793-C2";
+export const AIDJ_AUDIO_UA = AIDJ_CONFIG.userAgent;
 
-export const DOUHUA_NAME = "豆花";
+export const DOUHUA_TIMBRE_KEY = AIDJ_CONFIG.timbreKey;
+
+export const DOUHUA_NAME = AIDJ_CONFIG.timbreName;
 
 export const PAGE = 50;
 
