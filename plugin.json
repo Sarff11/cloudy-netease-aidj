@@ -19,11 +19,31 @@
     ]
   },
   "navigation": [
-    { "title": "For You", "builtin": "home", "icon": "home" },
-    { "title": "Daily Recommendations", "page": "daily", "icon": "calendar" },
-    { "title": "Personal FM", "builtin": "stations", "icon": "radio" },
-    { "title": "Charts", "page": "charts", "icon": "chart" },
-    { "title": "Podcasts", "page": "podcasts", "icon": "podcast" }
+    {
+      "title": "For You",
+      "builtin": "home",
+      "icon": "home"
+    },
+    {
+      "title": "Daily Recommendations",
+      "page": "daily",
+      "icon": "calendar"
+    },
+    {
+      "title": "Personal FM",
+      "builtin": "stations",
+      "icon": "radio"
+    },
+    {
+      "title": "Charts",
+      "page": "charts",
+      "icon": "chart"
+    },
+    {
+      "title": "Podcasts",
+      "page": "podcasts",
+      "icon": "podcast"
+    }
   ],
   "cloudy": {
     "api": 1,
@@ -47,9 +67,18 @@
       "companion": 1
     },
     "qualities": [
-      { "id": "standard", "label": "标准" },
-      { "id": "higher", "label": "较高" },
-      { "id": "exhigh", "label": "极高" },
+      {
+        "id": "standard",
+        "label": "标准"
+      },
+      {
+        "id": "higher",
+        "label": "较高"
+      },
+      {
+        "id": "exhigh",
+        "label": "极高"
+      },
       {
         "id": "lossless",
         "label": "无损",
@@ -73,7 +102,12 @@
       {
         "id": "jymaster",
         "label": "超清母带",
-        "needs": { "label": "SVIP", "name": "黑胶 SVIP", "color": "#ecca90", "plans": ["svip"] }
+        "needs": {
+          "label": "SVIP",
+          "name": "黑胶 SVIP",
+          "color": "#ecca90",
+          "plans": ["svip"]
+        }
       }
     ],
     "services": ["secrets", "fingerprintNCM1", "upload"]
