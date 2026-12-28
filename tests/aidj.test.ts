@@ -196,3 +196,94 @@ test("cloudy.radio.fm forwards SCENE_RCMD subMode to NetEase", async () => {
     ["501", "502"],
   );
 });
+
+test("companion.verify clears timbre cache on refused/signIn but keeps it on transient unavailable", async () => {
+  // 1. refused (timbreKey changed) clears cache so subsequent intros cannot reuse it.
+  {
+    let checks = 0;
+    let rcmdCalls = 0;
+    const h = await harness(
+      ({ path }) => {
+        if (path === "/api/aidj/audio/timbre/get") {
+          checks++;
+          const timbreKey = checks === 1 ? "F793-C2" : "CHANGED";
+          return { data: { timbreOptionsInfos: [{ name: "豆花", timbreKey }] } };
+        }
+        if (path === "/api/aidj/audio/rcmd/info") {
+          rcmdCalls++;
+          return {
+            data: {
+              audioMapping: {
+                "101": {
+                  type: "audio",
+                  value: {
+                    audioList: [
+                      {
+                        audioUrl: "https://aidj.music.126.net/demo.mp3",
+                        timbreKey: "F793-C2",
+                        duration: 1,
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          };
+        }
+      },
+      { signedIn: true },
+    );
+    await h.plugin.cloudy.companion.verify();
+    await assert.rejects(h.plugin.cloudy.companion.verify(), /音色标识已变化/);
+    await assert.rejects(h.plugin.cloudy.companion.intros({ ids: ["101"] }), /音色标识已变化/);
+    assert.equal(checks, 3);
+    assert.equal(rcmdCalls, 0);
+  }
+
+  // 2. signIn (401) clears cache so subsequent intros re-verify timbre.
+  {
+    let checks = 0;
+    const h = await harness(
+      ({ path }) => {
+        if (path === "/api/aidj/audio/timbre/get") {
+          checks++;
+          if (checks === 2) return { code: 401 };
+          return DOUHUA_TIMBRE;
+        }
+        if (path === "/api/aidj/audio/rcmd/info") {
+          return { data: { audioMapping: {} } };
+        }
+      },
+      { signedIn: true },
+    );
+    await h.plugin.cloudy.companion.verify();
+    await assert.rejects(h.plugin.cloudy.companion.verify(), { code: "signIn" });
+    await h.plugin.cloudy.companion.intros({ ids: ["101"] });
+    assert.equal(checks, 3);
+  }
+
+  // 3. unavailable (503) keeps valid cache within TTL so transient glitches do not break intros.
+  {
+    let checks = 0;
+    let rcmdCalls = 0;
+    const h = await harness(
+      ({ path }) => {
+        if (path === "/api/aidj/audio/timbre/get") {
+          checks++;
+          if (checks === 2) return { code: 503 };
+          return DOUHUA_TIMBRE;
+        }
+        if (path === "/api/aidj/audio/rcmd/info") {
+          rcmdCalls++;
+          return { data: { audioMapping: {} } };
+        }
+      },
+      { signedIn: true },
+    );
+    await h.plugin.cloudy.companion.verify();
+    await assert.rejects(h.plugin.cloudy.companion.verify(), { code: "unavailable" });
+    await h.plugin.cloudy.companion.intros({ ids: ["101"] });
+    assert.equal(checks, 2);
+    assert.equal(rcmdCalls, 1);
+  }
+});

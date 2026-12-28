@@ -179,7 +179,10 @@ function verifyTimbrePayload(res: ApiStatus & TimbreResponse): string {
 async function ensureDouhuaTimbre(force: boolean): Promise<string> {
   requireAccount();
   const musicU = (load("cookies", {}).MUSIC_U || "").trim();
-  if (!musicU) throw fail("signIn", MSG_AUTH);
+  if (!musicU) {
+    timbreCache = null;
+    throw fail("signIn", MSG_AUTH);
+  }
   const now = Date.now();
   if (
     !force &&
@@ -191,8 +194,17 @@ async function ensureDouhuaTimbre(force: boolean): Promise<string> {
     return DOUHUA_TIMBRE_KEY;
   }
   const epoch = session.epoch;
-  const res = await eapiAndroid<TimbreResponse>(AIDJ_CONFIG.timbrePath, {});
-  const key = verifyTimbrePayload(res);
+  let key: string;
+  try {
+    const res = await eapiAndroid<TimbreResponse>(AIDJ_CONFIG.timbrePath, {});
+    key = verifyTimbrePayload(res);
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "refused" || code === "signIn") {
+      timbreCache = null;
+    }
+    throw err;
+  }
   if (epoch === session.epoch) {
     timbreCache = { epoch, musicU, until: Date.now() + DOUHUA_TIMBRE_CACHE_MS };
   }
@@ -201,7 +213,10 @@ async function ensureDouhuaTimbre(force: boolean): Promise<string> {
 
 function parseAudioMapping(res: ApiStatus & AudioRcmdResponse): Record<string, DJIntroResult> {
   const code = Number(res?.code);
-  if ([301, 302, 401, 403].includes(code)) throw fail("signIn", MSG_AUTH);
+  if ([301, 302, 401, 403].includes(code)) {
+    timbreCache = null;
+    throw fail("signIn", MSG_AUTH);
+  }
   if (code !== 200) throw fail("unavailable", withCode(MSG_UNAVAILABLE, code), true);
   const mapping = res.data?.audioMapping;
   const out: Record<string, DJIntroResult> = {};
