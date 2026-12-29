@@ -48,7 +48,7 @@ pnpm run check
 
 ## 贡献者
 
-- [OpenAI Codex](https://openai.com/codex/) 核对了[插件清单](plugin.json)，补充了[私人 DJ 音色校验测试](tests/aidj.test.ts)的入口。
+- [OpenAI Codex](https://github.com/codex) 核对了[插件清单](plugin.json)，补充了[私人 DJ 音色校验测试](tests/aidj.test.ts)的入口。
 
 ## 许可
 
