@@ -46,6 +46,10 @@ pnpm run check
 
 私人 DJ 使用的所有 Android EAPI 参数（`appVer`、请求头、接口路径、批量大小、可信音频域名等）集中在 [`src/constants.ts`](src/constants.ts) 的 `AIDJ_CONFIG`。网易云调整协议时，只需改这一处再发一个版本。
 
+## 贡献者
+
+- [OpenAI Codex](https://openai.com/codex/) 核对了[插件清单](plugin.json)，补充了[私人 DJ 音色校验测试](tests/aidj.test.ts)的入口。
+
 ## 许可
 
 [AGPL-3.0-or-later](LICENSE)
