@@ -78,7 +78,6 @@ test("bundle is standalone, preserves exports, metadata, locales and permissions
     "ac.dun.163yun.com",
     "interface.music.163.com",
     "interface3.music.163.com",
-    "wanproxy.127.net",
     "nosup-hz1.127.net",
   ]);
   assert.equal(manifest.permissions.process, undefined);
