@@ -18,6 +18,7 @@ import { show } from "./podcasts.js";
 import { details, hydrate } from "./tracks.js";
 import { id, refused } from "./utils.js";
 import { social, listening, drive, scrobble } from "./activity.js";
+import { styleSongs } from "./styles.js";
 import { songInfo } from "./wiki.js";
 import type { ByID, Cookies } from "./types.js";
 import type {
@@ -260,6 +261,8 @@ export const radio = {
       ),
     );
   },
+  // Songs of a style and a language, by Cloudy's names of them.
+  style: styleSongs,
   async trash({ id }: ByID) {
     await eapi("/api/radio/trash/add", { songId: id, alg: "RT", time: "25" });
   },

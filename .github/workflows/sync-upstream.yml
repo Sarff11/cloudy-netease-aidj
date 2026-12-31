@@ -82,6 +82,7 @@ jobs:
           set -euo pipefail
           cp README.md "$RUNNER_TEMP/fork-readme.md"
           cp .github/workflows/release.yml "$RUNNER_TEMP/fork-release.yml"
+          cp package.json "$RUNNER_TEMP/fork-package.json"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -97,7 +98,19 @@ jobs:
             unresolved=""
             for f in $(git diff --name-only --diff-filter=U); do
               case "$f" in
-                package.json|plugin.json)
+                package.json)
+                  base="$(git merge-base HEAD "$MERGE_REF")"
+                  git checkout --theirs package.json
+                  if git diff --quiet "$base" "$MERGE_REF" -- pnpm-lock.yaml; then
+                    jq --slurpfile fork "$RUNNER_TEMP/fork-package.json" '
+                      .dependencies = $fork[0].dependencies
+                      | .devDependencies = $fork[0].devDependencies
+                    ' package.json > "$RUNNER_TEMP/package.json"
+                    mv "$RUNNER_TEMP/package.json" package.json
+                  fi
+                  git add package.json
+                  ;;
+                plugin.json)
                   git checkout --theirs "$f"
                   git add "$f"
                   ;;
