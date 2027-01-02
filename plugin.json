@@ -1,7 +1,7 @@
 {
   "id": "netease-aidj",
   "name": "网易云音乐 · 私人DJ",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "minAppVersion": "0.1.20",
   "main": "index.js",
   "playback": "stream",
@@ -43,7 +43,8 @@
       "messages": 1,
       "together": 1,
       "recognize": 1,
-      "companion": 1
+      "companion": 1,
+      "extras": 1
     },
     "qualities": [
       { "id": "standard", "label": "标准" },
@@ -68,6 +69,16 @@
           "color": "#2b2622",
           "plans": ["vip", "svip"]
         }
+      },
+      {
+        "id": "jyeffect",
+        "label": "高清臻音",
+        "needs": { "label": "SVIP", "name": "黑胶 SVIP", "color": "#ecca90", "plans": ["svip"] }
+      },
+      {
+        "id": "sky",
+        "label": "沉浸环绕声",
+        "needs": { "label": "SVIP", "name": "黑胶 SVIP", "color": "#ecca90", "plans": ["svip"] }
       },
       {
         "id": "jymaster",

@@ -22,7 +22,16 @@ export const PAGE = 50;
 
 export const ARTIST_PAGE = 100;
 
-export const LEVELS = ["standard", "higher", "exhigh", "lossless", "hires", "jymaster"];
+export const LEVELS = [
+  "standard",
+  "higher",
+  "exhigh",
+  "lossless",
+  "hires",
+  "jyeffect",
+  "sky",
+  "jymaster",
+];
 
 // Everything that tracks NetEase's Android client for the Private DJ
 // companion lives here: if NetEase changes the protocol, update this object.

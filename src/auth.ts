@@ -159,7 +159,9 @@ export function setSetting({ key, value }: { key: string; value: string }) {
   if (key === "quality" && value && !LEVELS.includes(value)) {
     throw fail(
       "setup",
-      tr("Quality must be standard / higher / exhigh / lossless / hires / jymaster, or empty"),
+      tr(
+        "Quality must be standard / higher / exhigh / lossless / hires / jyeffect / sky / jymaster, or empty",
+      ),
     );
   }
   if (key === "loginMethod" && value && !["qr", "web"].includes(value)) {

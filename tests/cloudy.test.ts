@@ -20,7 +20,7 @@ test("fixture inventory matches every callable in the built module", async () =>
   for (const [group, methods] of Object.entries(plugin.cloudy))
     for (const name of Object.keys(methods)) calls.push("cloudy." + group + "." + name);
   // Upload needs a host service and is exercised against the built bundle in p7.test.ts.
-  // Companion methods are exercised in aidj.test.ts.
+  // Companion methods are exercised in aidj.test.ts; extras in extras.test.ts.
   assert.deepEqual(
     calls.sort(),
     [
@@ -29,6 +29,16 @@ test("fixture inventory matches every callable in the built module", async () =>
         "cloudy.cloud.upload",
         "cloudy.companion.verify",
         "cloudy.companion.intros",
+        "cloudy.extras.similarSongs",
+        "cloudy.extras.cloudMatch",
+        "cloudy.extras.resolveLink",
+        "cloudy.extras.sortedComments",
+        "cloudy.extras.listeningCount",
+        "cloudy.extras.newSongs",
+        "cloudy.extras.newAlbums",
+        "cloudy.extras.playlistTags",
+        "cloudy.extras.highQualityByTag",
+        "cloudy.extras.mvUrl",
       ]),
     ].sort(),
   );
@@ -43,6 +53,8 @@ test("fixture inventory matches every callable in the built module", async () =>
   assert.deepEqual(needs, [
     ["lossless", "vip", "svip"],
     ["hires", "vip", "svip"],
+    ["jyeffect", "svip"],
+    ["sky", "svip"],
     ["jymaster", "svip"],
   ]);
   assert.deepEqual(

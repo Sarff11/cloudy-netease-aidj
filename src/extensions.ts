@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { companion } from "./aidj.js";
+import { extras } from "./extras.js";
 import { messages } from "./messages.js";
 import { recognize } from "./recognize.js";
 import { together } from "./together.js";
@@ -473,4 +474,5 @@ export const cloudy = {
   listening,
   download: { stream },
   companion,
+  extras,
 };

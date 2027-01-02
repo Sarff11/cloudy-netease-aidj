@@ -229,7 +229,7 @@ export async function cloudLyrics({ id }: ByID) {
   return build(placeholder(r.lrc || "") ? "" : r.lrc!, yrc);
 }
 function lossless(level: string) {
-  return ["lossless", "hires", "jymaster"].includes(level);
+  return ["lossless", "hires", "jyeffect", "sky", "jymaster"].includes(level);
 }
 async function address(audio: string, level: string, avoid: string[] = []) {
   const path = "/api/song/enhance/player/url/v1",

@@ -145,6 +145,29 @@ jobs:
             | .version = $v
             | del(.cloudy.claims)
             | .cloudy.extensions.companion = 1
+            | .cloudy.extensions.extras = 1
+            | (
+                {
+                  id: "jyeffect",
+                  label: "高清臻音",
+                  needs: { label: "SVIP", name: "黑胶 SVIP", color: "#ecca90", plans: ["svip"] }
+                } as $jyeffect
+                | {
+                  id: "sky",
+                  label: "沉浸环绕声",
+                  needs: { label: "SVIP", name: "黑胶 SVIP", color: "#ecca90", plans: ["svip"] }
+                } as $sky
+                | .cloudy.qualities |= (
+                    (if any(.[]; .id == "jyeffect") then .
+                     elif any(.[]; .id == "jymaster") then
+                       (map(.id) | index("jymaster")) as $i | .[:$i] + [$jyeffect] + .[$i:]
+                     else . + [$jyeffect] end)
+                    | (if any(.[]; .id == "sky") then .
+                       elif any(.[]; .id == "jymaster") then
+                         (map(.id) | index("jymaster")) as $i | .[:$i] + [$sky] + .[$i:]
+                       else . + [$sky] end)
+                  )
+              )
             | if (.permissions.network | index("interface3.music.163.com")) then .
               elif (.permissions.network | index("interface.music.163.com")) then
                 .permissions.network |= (index("interface.music.163.com") as $i | .[:$i+1] + ["interface3.music.163.com"] + .[$i+1:])
