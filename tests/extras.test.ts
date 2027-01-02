@@ -197,13 +197,13 @@ test("resolveLink follows up to 4 anonymous HTTPS 163cn.tv redirects safely", as
 test("sortedComments maps sort modes and preserves cursor pagination", async () => {
   const seen: Record<string, unknown>[] = [];
   const h = await harness(({ path, params }) => {
-    assert.equal(path, "/api/comment/new");
+    assert.equal(path, "/api/v2/resource/comments");
     seen.push(params);
     return {
       data: {
         totalCount: 120,
         hasMore: true,
-        cursor: "1700000000000",
+        cursor: params.sortType === 2 ? "normalHot#15" : "1700000000000",
         comments: [
           { commentId: 1, content: "hi", time: 1700000000000, user: { userId: 2, nickname: "A" } },
         ],
@@ -221,6 +221,7 @@ test("sortedComments maps sort modes and preserves cursor pagination", async () 
     sort: "hot",
     pageNo: 2,
     pageSize: 15,
+    cursor: "normalHot#15",
   });
   const r3 = await h.plugin.cloudy.extras.sortedComments({
     thread: "R_SO_4_10",
@@ -229,14 +230,18 @@ test("sortedComments maps sort modes and preserves cursor pagination", async () 
     pageSize: 20,
     cursor: "1699999999999",
   });
-  assert.equal(seen[0].sortType, 1);
+  assert.equal(seen[0].sortType, 99);
+  assert.equal(seen[0].showInner, true);
   assert.equal(seen[0].cursor, "0");
   assert.equal(seen[1].sortType, 2);
-  assert.equal(seen[1].cursor, "15");
+  assert.equal(seen[1].showInner, true);
+  assert.equal(seen[1].cursor, "normalHot#15");
   assert.equal(seen[2].sortType, 3);
+  assert.equal(seen[2].showInner, true);
   assert.equal(seen[2].cursor, "1699999999999");
   assert.equal(r1.total, 120);
   assert.equal(r2.more, true);
+  assert.equal(r2.cursor, "normalHot#15");
   assert.equal(r3.cursor, "1700000000000");
   assert.equal(r3.comments[0].text, "hi");
   await assert.rejects(
@@ -250,22 +255,16 @@ test("sortedComments maps sort modes and preserves cursor pagination", async () 
   );
 });
 
-test("listeningCount parses live count and falls back gracefully when absent or failing", async () => {
-  const ok = await harness(() => ({ data: { count: 42, text: "42 人正在听" } }));
-  assert.deepEqual(await ok.plugin.cloudy.extras.listeningCount({ id: "5" }), {
-    count: 42,
-    text: "42 人正在听",
+test("listeningCount returns empty without calling dead endpoints and validates IDs", async () => {
+  const h = await harness(() => {
+    throw new Error("must not make network request");
   });
-  const empty = await harness(() => ({ data: {} }));
-  assert.deepEqual(await empty.plugin.cloudy.extras.listeningCount({ id: "5" }), {
+  assert.deepEqual(await h.plugin.cloudy.extras.listeningCount({ id: "5" }), {
     count: 0,
     text: "",
   });
-  const broken = await harness(() => ({ code: 404, message: "missing" }));
-  assert.deepEqual(await broken.plugin.cloudy.extras.listeningCount({ id: "5" }), {
-    count: 0,
-    text: "",
-  });
+  assert.equal(h.calls.length, 0);
+  await assert.rejects(h.plugin.cloudy.extras.listeningCount({ id: "bad" }));
 });
 
 test("newSongs and newAlbums validate area and map results", async () => {

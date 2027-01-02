@@ -42,7 +42,7 @@ export interface TrackMV {
 }
 
 const SORT_TYPES: Record<CommentSort, number> = {
-  recommend: 1,
+  recommend: 99,
   hot: 2,
   latest: 3,
 };
@@ -314,12 +314,7 @@ export const extras = {
     if (!sortType) throw fail("unavailable", "Invalid comment sort");
     const page = Number.isSafeInteger(pageNo) && pageNo >= 1 ? pageNo : 1;
     const size = clampLimit(pageSize, 20, 100);
-    const reqCursor =
-      cursor !== undefined && cursor !== ""
-        ? cursor
-        : sortType === 3
-          ? "0"
-          : String((page - 1) * size);
+    const reqCursor = cursor !== undefined && cursor !== "" ? cursor : "0";
     const r = await eapi<{
       data?: {
         comments?: ServiceComment[];
@@ -333,11 +328,12 @@ export const extras = {
       hasMore?: boolean;
       more?: boolean;
       cursor?: string | number;
-    }>("/api/comment/new", {
+    }>("/api/v2/resource/comments", {
       threadId: thread,
       pageNo: page,
       pageSize: size,
       sortType,
+      showInner: true,
       cursor: reqCursor,
     });
     const d = r.data ?? r;
@@ -359,34 +355,8 @@ export const extras = {
   },
 
   async listeningCount({ id: songId }: ByID): Promise<ListeningCount> {
-    const sid = id(songId);
-    try {
-      const r = await eapi<{
-        data?: {
-          count?: number | string;
-          onlineCount?: number | string;
-          text?: string;
-          countDesc?: string;
-        };
-        count?: number | string;
-        onlineCount?: number | string;
-        text?: string;
-        countDesc?: string;
-      }>("/api/song/online/count", { songId: sid }, [0, 200]);
-      const d = r.data ?? r;
-      const rawCount = Number(d?.count ?? d?.onlineCount ?? 0);
-      const count = Number.isFinite(rawCount) && rawCount > 0 ? Math.trunc(rawCount) : 0;
-      if (count <= 0) return { count: 0, text: "" };
-      const rawText =
-        typeof d?.text === "string"
-          ? d.text.trim()
-          : typeof d?.countDesc === "string"
-            ? d.countDesc.trim()
-            : "";
-      return { count, text: rawText || `${count} 人正在听` };
-    } catch {
-      return { count: 0, text: "" };
-    }
+    id(songId);
+    return { count: 0, text: "" };
   },
 
   async newSongs({ area = 0, limit = 50 }: { area?: number; limit?: number } = {}) {
