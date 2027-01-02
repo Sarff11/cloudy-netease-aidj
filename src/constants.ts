@@ -13,6 +13,17 @@ export const UA =
 export const EAPI_UA =
   "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.17.204416";
 
+// NetEase folds the replies to a comment under it, and counts them, for its
+// phone clients alone: the others get them as comments of the thread. It turns
+// away versions it finds too old.
+export const PHONE = { os: "android", appver: "9.1.65" };
+
+export const PAGE = 50;
+
+export const ARTIST_PAGE = 100;
+
+export const LEVELS = ["standard", "higher", "exhigh", "lossless", "hires", "jymaster"];
+
 // Everything that tracks NetEase's Android client for the Private DJ
 // companion lives here: if NetEase changes the protocol, update this object.
 export const AIDJ_CONFIG = {
@@ -45,9 +56,3 @@ export const AIDJ_AUDIO_UA = AIDJ_CONFIG.userAgent;
 export const DOUHUA_TIMBRE_KEY = AIDJ_CONFIG.timbreKey;
 
 export const DOUHUA_NAME = AIDJ_CONFIG.timbreName;
-
-export const PAGE = 50;
-
-export const ARTIST_PAGE = 100;
-
-export const LEVELS = ["standard", "higher", "exhigh", "lossless", "hires", "jymaster"];
